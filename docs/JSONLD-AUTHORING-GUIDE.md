@@ -202,5 +202,5 @@ npx tsx scripts/verify/validate-shacl.ts                   # SHACL Shape 무결�
 ## 9. 관련 문서
 
 - `src/ontology/graph/context.jsonld` — vocabulary SSoT
-- `src/ontology/legal-duty-master.json` — 94종 법정의무 SSoT
+- `src/ontology/legal-duty-master.json` — <!-- INV:DOCID_MASTER -->94<!-- /INV:DOCID_MASTER -->종 법정의무 SSoT
 - `docs/LEGAL-DUTY-LIFECYCLE.md` — 6단계 라이프사이클 (인식·작성·검수·결재·제출·보관)
