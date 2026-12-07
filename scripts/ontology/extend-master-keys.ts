@@ -242,8 +242,8 @@ const DOC_OVERRIDES: Record<string, Partial<MasterDoc>> = {
   },
   // L_진단 — 유해·위험방지계획서
   hazardous_risk_prevention_plan_construction: {
-    submitTo: "안전보건공단 (착공 15일 전)",
-    submitDeadline: "건설공사 착공 15일 전 (산안법 §42·시행규칙 §42)",
+    submitTo: "안전보건공단 (착공 전날까지)",
+    submitDeadline: "해당 공사의 착공 전날까지 (산안법 제42조·시행규칙 제42조제3항)",
     electronicSubmission: {
       available: true,
       url: "https://miis.kosha.or.kr",

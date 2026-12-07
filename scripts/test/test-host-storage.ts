@@ -153,7 +153,7 @@ async function callOn(engine: Engine, strict: Strict, tool: string, input: unkno
 // ════════════════════════════════════════════════════════════════════
 const registered = TOOLS.map((t) => t.name);
 const traitNames = Object.keys(TOOL_TRAITS);
-check("등록 도구는 93개", registered.length === 93, String(registered.length));
+check("등록 도구는 94개", registered.length === 94, String(registered.length));
 check("특성 목록에 모든 등록 도구가 있음", registered.every((n) => traitNames.includes(n)), registered.filter((n) => !traitNames.includes(n)).join(","));
 check("특성 목록에 등록되지 않은 도구가 없음", traitNames.every((n) => registered.includes(n)), traitNames.filter((n) => !registered.includes(n)).join(","));
 const manifest = getSafetyEngineManifest();
@@ -468,6 +468,7 @@ const SAMPLE_INPUTS: Record<string, unknown> = {
   get_measures_by_risk: { hazardLabel: "추락" },
   get_ppe_by_task: { activityLabel: "굴착" },
   find_work_plan_targets: { equipment: ["굴착기"] },
+  find_construction_start_duties: { position: "prime", amount: 6000000000 },
   generate_tbm_topics: { activityLabel: "굴착" },
   query_delegation_chain: { startRef: "산안법 제36조" },
   query_guide_links: { docId: "daily_tbm" },

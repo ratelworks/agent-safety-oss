@@ -801,7 +801,7 @@ const ALIGN_TEMPLATES: Record<string, Section[]> = {
       {key:"hazardAnalysis",label:"공종별 유해·위험 분석",required:true,inputGuide:"굴착·골조·해체 등.",examples:["굴착(매몰·붕괴), 골조(추락·낙하), 해체(석면·진동)"],checkPoints:[]},
       {key:"controlMeasures",label:"방지 대책",required:true,inputGuide:"공종별 안전 시설 + 작업방법.",examples:["굴착: 흙막이 H-300 + 어스앵커 / 골조: 안전대 100% + 추락방호망 / 해체: 음압 격리 + HEPA"],checkPoints:[]},
       {key:"organization",label:"안전보건 조직",required:true,inputGuide:"인원·자격·역할.",examples:["전임 안전관리자 2 + 관리감독자 5 + 비상대응팀 3"],checkPoints:[]},
-      {key:"kosha_review",label:"KOSHA 심사 결과",required:true,inputGuide:"공사 착공 30일 전 제출 + 심사필증.",examples:["2026-02-01 KOSHA 제출, 2026-02-25 심사필증 (필증 K-2026-0815)"],checkPoints:[]},
+      {key:"kosha_review",label:"KOSHA 심사 결과",required:true,inputGuide:"착공 전날까지 제출 + 심사필증.",examples:["2026-02-01 KOSHA 제출, 2026-02-25 심사필증 (필증 K-2026-0815)"],checkPoints:[]},
     ]},
     APPROVAL_SECTION,
   ],

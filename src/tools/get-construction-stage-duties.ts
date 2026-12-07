@@ -33,8 +33,8 @@ const STAGE_DUTIES: Record<"pre" | "active" | "post", StageDuty[]> = {
   pre: [
     { docId: "safety_health_management_policy", why: "현장 개설 시 즉시 게시·비치 (산안법 §14)", priority: "must" },
     { docId: "safety_health_manager_appointment", why: "50인 이상 또는 건설업 50억 이상 선임 의무 (산안법 §17)", priority: "must" },
-    { docId: "safety_health_total_responsible_appointment", why: "50억 이상 도급 시 안전보건총괄책임자 선임 (산안법 §62)", priority: "must" },
-    { docId: "hazardous_risk_prevention_plan_construction", why: "건설공사 착공 15일 전 KOSHA 제출 (산안법 §42)", priority: "must" },
+    { docId: "safety_health_total_responsible_appointment", why: "관계수급인 근로자가 같은 현장에서 일하고 총공사금액이 20억 이상이면 지정 (산안법 §62 · 시행령 §52)", priority: "must" },
+    { docId: "hazardous_risk_prevention_plan_construction", why: "대상 건설공사는 착공 전날까지 한국산업안전보건공단에 제출 (산안법 §42 · 시행규칙 §42 ③)", priority: "must" },
     { docId: "construction_safety_management_plan", why: "공사 착공 전 안전관리계획 수립", priority: "must" },
     { docId: "design_safety_health_register", why: "설계 단계 안전보건대장 (50억 이상)", priority: "must" },
     { docId: "basic_safety_health_register", why: "기본 안전보건대장 작성", priority: "must" },
@@ -105,6 +105,10 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   lines.push(`**대규모 여부**: ${args.isLargeScale === undefined ? "미지정" : args.isLargeScale ? "예 (50억+ 또는 50인+)" : "아니오"}`);
   lines.push(`**의무 수**: ${enriched.length}건 (must ${enriched.filter((e) => e.priority === "must").length} / should ${enriched.filter((e) => e.priority === "should").length} / may ${enriched.filter((e) => e.priority === "may").length})`);
   lines.push("");
+  if (args.stage === "pre") {
+    lines.push("공사금액·규모로 대상 여부와 기한을 가리려면 `find_construction_start_duties` 를 쓴다.");
+    lines.push("");
+  }
   lines.push("---");
   lines.push("");
 
