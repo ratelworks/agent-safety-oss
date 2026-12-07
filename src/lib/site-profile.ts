@@ -320,6 +320,8 @@ interface ProjectPart {
 }
 
 const PROFILE_VOCAB = "https://agent-safety-oss/vocab/profile#";
+/** TBM 문서 — 진행자(관리감독자) 칸을 프로필에서 채우는 문서 */
+const TBM_DOC_ID = "daily_tbm";
 const PROFILE_DESCRIPTION = "사용자 SSoT — 사업장·현장·직원·장비·수급업체 정보. 94종 양식이 자동 참조.";
 
 async function hostProjectRecords(host: HostRun): Promise<Array<{ id: string; value: ProjectProfileRecord }>> {
@@ -512,13 +514,16 @@ export function autoFillFromProfile(
   }
 
   // 관리감독자
-  const supervisor = profile.persons.find(
+  const supervisors = profile.persons.filter(
     (p) => p.role.includes("관리감독자") && personMatchesContext(p),
   );
+  const supervisor = supervisors[0];
   if (supervisor) {
     fillIfEmpty("supervisor_sign", `${supervisor.name} (서명)`);
     fillIfEmpty("supervisorSign", `${supervisor.name} (서명)`);
   }
+  // TBM 진행자 — 등록된 관리감독자가 한 명일 때만 채운다(둘 이상이면 그 날 누가 진행하는지 모른다)
+  if (docId === TBM_DOC_ID && supervisors.length === 1) fillIfEmpty("presenter", supervisor.name);
 
   // 사업주 / 현장소장 / 안전보건관리책임자
   const principal = profile.persons.find(

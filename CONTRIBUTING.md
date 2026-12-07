@@ -57,7 +57,7 @@ npm run check:essence
 npm run check:lightweight
 
 # 4. 도구 호출 시뮬
-npm run mcp:tools                # <!-- INV:TOOLS_TOTAL -->92<!-- /INV:TOOLS_TOTAL --> Tool 목록
+npm run mcp:tools                # <!-- INV:TOOLS_TOTAL -->93<!-- /INV:TOOLS_TOTAL --> Tool 목록
 node build/cli.js call get_measures_by_risk --inputJson '{"hazardId":"hazard:fall_from_height"}'
 
 # 5. MCP Inspector
@@ -143,7 +143,7 @@ npm run verify:inverse-edges   # 역관계 양쪽 일치 (빠진 쪽 채우기: 
 npm run verify:rdf-export      # 내보낸 RDF 질의 결과를 원본과 대조
 npm run vocabulary:check       # 어휘 색인이 그래프와 같은지 (다시 만들기: npm run vocabulary:generate)
 npm run audit:strict           # 그래프 건강성 (dangling / <!-- INV:DOCUMENTS_TOTAL -->19<!-- /INV:DOCUMENTS_TOTAL -->종 추론 / DAG / 매트릭스 밀도)
-node build/cli.js tools --json # 도구 수 ≥<!-- INV:TOOLS_TOTAL -->92<!-- /INV:TOOLS_TOTAL --> 게이트
+node build/cli.js tools --json # 도구 수 ≥<!-- INV:TOOLS_TOTAL -->93<!-- /INV:TOOLS_TOTAL --> 게이트
 # Smoke 6종: search_safety_laws / get_safety_law_article / analyze_construction_work_risks /
 #            compile_safety_references / verify_safety_basis / npm pack dry-run
 ```

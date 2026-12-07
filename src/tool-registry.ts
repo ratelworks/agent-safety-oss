@@ -33,6 +33,7 @@ import { getSafetyLawArticleTool } from "./tools/get-safety-law-article.js";
 import { listCoreSafetyLawsTool } from "./tools/list-core-safety-laws.js";
 import { getRiskAssessmentSchemaTool } from "./tools/get-risk-assessment-schema.js";
 import { getWorkPlanSchemaTool } from "./tools/get-work-plan-schema.js";
+import { findWorkPlanTargetsTool } from "./tools/find-work-plan-targets.js";
 import { getTbmSchemaTool } from "./tools/get-tbm-schema.js";
 import { getOpsSchemaTool } from "./tools/get-ops-schema.js";
 import { getWorkPermitSchemaTool } from "./tools/get-work-permit-schema.js";
@@ -123,6 +124,7 @@ export const TOOLS: ToolDefinition[] = [
   getSafetyDocumentGuideTool, // 특정 문서 풀 가이드 (양식+작성가이드+검토규칙)
   getRiskAssessmentSchemaTool, // 위험성평가 스키마 (kras_method 통합)
   getWorkPlanSchemaTool, // 작업계획서 13종 스키마
+  findWorkPlanTargetsTool, // 장비 이름으로 작업계획서 대상 찾기
   getTbmSchemaTool, // TBM 스키마 (위험성평가 고시 §16 ① 3호)
   getOpsSchemaTool, // OPS 1페이지 스키마
   getWorkPermitSchemaTool, // 작업허가서 5종 스키마

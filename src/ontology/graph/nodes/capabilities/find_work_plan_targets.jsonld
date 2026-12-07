@@ -1,0 +1,27 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "safety:capability/find_work_plan_targets",
+  "@type": [
+    "safety:Capability",
+    "prov:Plan"
+  ],
+  "rdfs:label": [
+    {
+      "@value": "장비 이름으로 작업계획서 대상 찾기",
+      "@language": "ko"
+    },
+    {
+      "@value": "Find Work Plan Targets",
+      "@language": "en"
+    }
+  ],
+  "description": "장비 이름들을 받아 작업계획서를 써야 하는 작업인지 가린다. 산업안전보건기준에 관한 규칙 제38조제1항 제2호(차량계 하역운반기계등)·제3호(차량계 건설기계)를 별표 6 과 제20조제7호의 장비 이름으로 판정하고, 이름만으로 정해지지 않는 장비는 사람 확인으로, 표에 없는 이름은 모름으로 돌려준다.",
+  "toolName": "find_work_plan_targets",
+  "category": "safety_doc",
+  "inputSchema": "safety:schema/input/find_work_plan_targets",
+  "maps_to_action": "safety:action/find_work_plan_targets",
+  "_meta": {
+    "created": "2026-12-08",
+    "creator": "safety:agent/ratelworks"
+  }
+}

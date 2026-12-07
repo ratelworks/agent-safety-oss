@@ -1,6 +1,6 @@
 # Operational Ontology Profile
 
-> release: **v<!-- INV:VERSION -->2.4.0<!-- /INV:VERSION --> · <!-- INV:TOOLS_TOTAL -->92<!-- /INV:TOOLS_TOTAL --> tools · <!-- INV:KOSHA_BODY -->1,040<!-- /INV:KOSHA_BODY --> KOSHA Guides**
+> release: **v<!-- INV:VERSION -->2.4.0<!-- /INV:VERSION --> · <!-- INV:TOOLS_TOTAL -->93<!-- /INV:TOOLS_TOTAL --> tools · <!-- INV:KOSHA_BODY -->1,040<!-- /INV:KOSHA_BODY --> KOSHA Guides**
 > 목적: 중소 건설사가 실제 업무에서 사용할 수 있는 경량 운영 온톨로지 그래프
 
 ## 1. 목적
@@ -138,7 +138,7 @@ npm run audit:strict
 검증 결과 (2026-07-02):
 
 - Operational ontology: 41/41 통과
-- Full graph: <!-- INV:GRAPH_TOTAL -->5,852<!-- /INV:GRAPH_TOTAL --> nodes (재귀, KOSHA Guide <!-- INV:KOSHA_META -->1,040<!-- /INV:KOSHA_META --> 포함). 카테고리 1단계만 = <!-- INV:GRAPH_TOPLEVEL -->4,694<!-- /INV:GRAPH_TOPLEVEL --> (Article 1,306 + Document 96 + Annex 227 + Acts 8 + ...).
+- Full graph: <!-- INV:GRAPH_TOTAL -->5,853<!-- /INV:GRAPH_TOTAL --> nodes (재귀, KOSHA Guide <!-- INV:KOSHA_META -->1,040<!-- /INV:KOSHA_META --> 포함). 카테고리 1단계만 = <!-- INV:GRAPH_TOPLEVEL -->4,695<!-- /INV:GRAPH_TOPLEVEL --> (Article 1,306 + Document 96 + Annex 227 + Acts 8 + ...).
 - Graph edges: 약 <!-- INV:GRAPH_EDGES -->46,333<!-- /INV:GRAPH_EDGES --> (주요 EDGE_FIELDS: mitigatedBy / causedBy / hasArticle / guidedBy / partOf …)
 - Semantic object type: 16/16 통과
 - Semantic link type: 6/6 통과

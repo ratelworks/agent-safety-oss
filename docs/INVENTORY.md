@@ -2,7 +2,7 @@
 
 > **본 문서는 `npm run build` 시 `scripts/build/generate-inventory.ts` 가 자동 생성합니다. 수동 편집 금지** — drift 차단용.
 
-- 생성 시각: 2026-11-23T10:55:35+09:00
+- 생성 시각: 2026-12-08T00:51:13+09:00
 - 법령 데이터 최신 동기화: **2026-11-17**
 - 양식 인덱스 컴파일: 2026-04-29
 
@@ -12,11 +12,11 @@
 
 | 항목 | 수 |
 |---|---:|
-| 전체 등록 도구 | **92** |
-| API 키 불필요 (keyless) | 84 |
+| 전체 등록 도구 | **93** |
+| API 키 불필요 (keyless) | 85 |
 | API 키 필요 (data.go.kr / KOSHA OneAPI) | 8 |
 | 라이선스 placeholder (데이터 없음) | 2 |
-| **실질 활성 도구** | **90** |
+| **실질 활성 도구** | **91** |
 
 **라이선스 placeholder 도구** (의도된 빈 상태 — 공공누리 변경금지 라이선스 준수):
 - `search_sif_archive` — 사용자가 `npm run sync-kosha` 로 공식 데이터를 별도 로드해야 동작
@@ -34,8 +34,8 @@
 
 ## 2. 그래프 노드
 
-- 카테고리 1단계 노드 (직속 `.jsonld`): **4694**
-- 전체 노드 (재귀, KOSHA Guide 1,040건 포함): **5852**
+- 카테고리 1단계 노드 (직속 `.jsonld`): **4695**
+- 전체 노드 (재귀, KOSHA Guide 1,040건 포함): **5853**
 - 엣지 (주요 EDGE_FIELDS): **46333**
 
 | 카테고리 | 1단계 | 재귀 (서브디렉토리 포함) |
@@ -49,7 +49,7 @@
 | acts | 158 | 158 |
 | facets | 0 | 118 |
 | patterns | 110 | 110 |
-| capabilities | 92 | 92 |
+| capabilities | 93 | 93 |
 | subtasks | 90 | 90 |
 | activities | 50 | 50 |
 | controls | 50 | 50 |
@@ -70,7 +70,7 @@
 | object_sets | 7 | 7 |
 | statistics | 3 | 3 |
 | kosha_guides | 2 | 2 |
-| **전체** | **4694** | **5852** |
+| **전체** | **4695** | **5853** |
 
 ## 3. KOSHA Guide 본문 / 메타
 
@@ -127,7 +127,7 @@
 - **법령**: 법제처 OpenAPI `lawService` 직접 추출 + 본문 100% 검증 (개별 \.md 헤더 참조)
 - **KOSHA Guide**: PDF → kordoc 변환 — 본문 텍스트 보존, 일부 표 서식 잔재. 등급 분포 위 §3 참조.
 - **그래프 노드**: SHACL 검증 통과, IRI dangling 0
-- **자동 검증 게이트** (CI): `audit:strict` / `verify:tool-capability` (92/92/92) / `verify:edge-context` / `validate-shapes:strict` / `npm audit --audit-level=high`
+- **자동 검증 게이트** (CI): `audit:strict` / `verify:tool-capability` (93/93/93) / `verify:edge-context` / `validate-shapes:strict` / `npm audit --audit-level=high`
 - **개정 미반영 가능성**: 본 번들은 마지막 동기화일 기준 스냅샷. 그 이후 법령 개정·KOSHA Guide 신규는 미반영. 결재·인용 전 법제처/KOSHA 원본 재확인 권장.
 
 ## 7. 본 문서 갱신
