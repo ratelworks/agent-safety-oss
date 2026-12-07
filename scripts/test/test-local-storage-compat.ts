@@ -110,7 +110,9 @@ const siteIssue = await call("register_safety_issue", { relatedTask: "activity:e
 const siteAction = await call("record_corrective_action", { relatedIssue: siteIssue.structuredContent.issue.issueId, action: "난간 설치", assignee: "가상 관리감독자", dueBy: "2026-11-30" });
 const sitePending = await call("list_pending_actions", { siteId: SITE_IRI });
 check("현장 거르기: 조치 목록이 relatedSite 현장의 조치를 찾음", (sitePending.structuredContent.actions ?? []).some((a: any) => a.actionId === siteAction.structuredContent.actionId), JSON.stringify(sitePending.structuredContent).slice(0, 300));
-const siteReport = await call("generate_safety_report", { siteId: SITE_IRI, period: "monthly", startDate: "2026-11-01", endDate: "2026-11-30" });
+// 보고서 기간은 그 이슈를 적은 달 — 이슈는 시험을 돌리는 지금(UTC 날짜) 적히므로, 날짜를 박아 두면 달이 바뀐 뒤 기간 밖이 된다
+const siteIssueDay = new Date().toISOString().slice(0, 10);
+const siteReport = await call("generate_safety_report", { siteId: SITE_IRI, period: "monthly", startDate: `${siteIssueDay.slice(0, 7)}-01`, endDate: siteIssueDay });
 check("현장 거르기: 보고서가 relatedSite 현장의 이슈를 셈", (siteReport.structuredContent.report?.stats?.issueCount ?? siteReport.structuredContent.stats?.issueCount) === 1, JSON.stringify(siteReport.structuredContent).slice(0, 300));
 
 // 한글 파일
