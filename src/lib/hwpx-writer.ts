@@ -293,11 +293,16 @@ function runsLength(runs: Run[]): number {
   return runs.reduce((sum, run) => sum + [...run.text].length, 0);
 }
 
-/** 열 너비 — 가장 긴 칸의 글자 수에 비례(너무 좁거나 넓지 않게 범위를 둔다) */
-function columnWidths(rows: Run[][][], columns: number): number[] {
+/**
+ * 열 너비 — 가장 긴 칸의 글자 수에 비례(너무 좁거나 넓지 않게 범위를 둔다).
+ * 「항목 | 내용」 꼴의 2열 표에서 둘째 열에 빈칸이 있으면 그 열은 적을 자리다 — 글자 수가 적다고 좁히지 않고 첫째 열보다 좁지 않게 둔다.
+ */
+function columnWidths(rows: Run[][][], columns: number, hasHeader: boolean): number[] {
   const weights = Array.from({ length: columns }, (_, col) =>
     Math.min(MAX_COLUMN_WEIGHT, Math.max(MIN_COLUMN_WEIGHT, ...rows.map((row) => runsLength(row[col] ?? [])))),
   );
+  const body = hasHeader ? rows.slice(1) : rows;
+  if (columns === 2 && body.some((row) => runsLength(row[1] ?? []) === 0)) weights[1] = Math.max(weights[1], weights[0]);
   const total = weights.reduce((a, b) => a + b, 0);
   const widths = weights.map((w) => Math.floor((TEXT_WIDTH * w) / total));
   widths[columns - 1] += TEXT_WIDTH - widths.reduce((a, b) => a + b, 0);
@@ -306,7 +311,7 @@ function columnWidths(rows: Run[][][], columns: number): number[] {
 
 function tableXml(block: Extract<Block, { kind: "table" }>, tableId: number): string {
   const columns = Math.max(...block.rows.map((row) => row.length));
-  const widths = columnWidths(block.rows, columns);
+  const widths = columnWidths(block.rows, columns, block.hasHeader === true);
   const rowsXml = block.rows
     .map((row, rowIndex) => {
       const header = block.hasHeader && rowIndex === 0;
