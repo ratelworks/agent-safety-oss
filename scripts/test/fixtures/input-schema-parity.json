@@ -1,5 +1,5 @@
 {
- "toolCount": 92,
+ "toolCount": 93,
  "toolNames": [
   "search_accident_cases",
   "get_accident_case_attachments",
@@ -28,6 +28,7 @@
   "get_safety_document_guide",
   "get_risk_assessment_schema",
   "get_work_plan_schema",
+  "find_work_plan_targets",
   "get_tbm_schema",
   "get_ops_schema",
   "get_work_permit_schema",
@@ -852,6 +853,20 @@
     }
    },
    "required": []
+  },
+  "find_work_plan_targets": {
+   "type": "object",
+   "properties": {
+    "equipment": {
+     "type": "array",
+     "optional": false,
+     "description": "현장에서 쓰는 장비 이름들 (예: [\"굴착기 0.6㎥\", \"덤프트럭\", \"지게차\", \"타워크레인\"]). 규격이 붙어 있어도 된다.",
+     "itemsType": "string"
+    }
+   },
+   "required": [
+    "equipment"
+   ]
   },
   "get_tbm_schema": {
    "type": "object",
@@ -3359,6 +3374,20 @@
     }
    },
    "required": []
+  },
+  "find_work_plan_targets": {
+   "type": "object",
+   "properties": {
+    "equipment": {
+     "type": "array",
+     "optional": false,
+     "description": "현장에서 쓰는 장비 이름들 (예: [\"굴착기 0.6㎥\", \"덤프트럭\", \"지게차\", \"타워크레인\"]). 규격이 붙어 있어도 된다.",
+     "itemsType": "string"
+    }
+   },
+   "required": [
+    "equipment"
+   ]
   },
   "get_tbm_schema": {
    "type": "object",
@@ -6553,6 +6582,30 @@
    "fieldReq:workType:enumBad\t-workType",
    "field:workType:num\t-workType",
    "fieldReq:workType:num\t-workType"
+  ],
+  "find_work_plan_targets": [
+   "undefined\t-",
+   "null\t-",
+   "array\t-",
+   "string\t-",
+   "empty\t-equipment",
+   "requiredOnly\t+0893eb8bc3e6c51b",
+   "all\t+0893eb8bc3e6c51b",
+   "unknownKey\t+0893eb8bc3e6c51b",
+   "aliasTopic\t+0893eb8bc3e6c51b",
+   "missing:equipment\t-equipment",
+   "field:equipment:null\t-equipment",
+   "fieldReq:equipment:null\t-equipment",
+   "field:equipment:emptyArr\t-equipment",
+   "fieldReq:equipment:emptyArr\t-equipment",
+   "field:equipment:strItems\t+1ad054b357eb6989",
+   "fieldReq:equipment:strItems\t+1ad054b357eb6989",
+   "field:equipment:numItems\t-equipment.0,equipment.1",
+   "fieldReq:equipment:numItems\t-equipment.0,equipment.1",
+   "field:equipment:objItems\t-equipment.0",
+   "fieldReq:equipment:objItems\t-equipment.0",
+   "field:equipment:notArr\t-equipment",
+   "fieldReq:equipment:notArr\t-equipment"
   ],
   "get_tbm_schema": [
    "undefined\t-",
