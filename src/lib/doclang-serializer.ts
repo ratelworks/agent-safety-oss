@@ -83,13 +83,36 @@ const WORK_CONDITION_LABELS: Record<string, string> = {
   chemicalName: "취급 화학물질",
   spanM: "지간 길이 (m)",
 };
-const CONTROL_TIER_LABELS: Record<number, string> = {
-  1: "1. 제거 (Elimination)",
-  2: "2. 대체 (Substitution)",
-  3: "3. 공학적 (Engineering)",
-  4: "4. 관리적 (Administrative)",
-  5: "5. 보호구 (PPE)",
+/** 대책 단계 이름 (효과가 큰 순서) — Markdown 본문과 정본이 같은 이름을 쓴다 */
+export const CONTROL_TIER_LABELS: Record<number, string> = {
+  1: "1. 제거",
+  2: "2. 대체",
+  3: "3. 공학적",
+  4: "4. 관리적",
+  5: "5. 보호구",
 };
+/** 대책 표의 머리와, 이 서류의 위험 요소에 이어지지 않은 대책(일반 원칙)의 비고 */
+export const CONTROL_TABLE_HEADERS = ["우선순위", "대책", "비고"];
+export const CONTROL_GENERAL_NOTE = "일반 원칙";
+/** 문서 정보 표·위험 요소 표의 이름과 머리 */
+export const META_TABLE_TITLE = "문서 정보";
+export const HAZARD_TABLE_HEADERS = ["위험 요소", "구분"];
+/** 서류에 싣는 법령 발췌 길이 — 넘으면 낱말 경계에서 자른다 */
+const LEGAL_EXCERPT_MAX = 200;
+const LEGAL_EXCERPT_MORE = " ⋯ (이하 생략)";
+
+/**
+ * 서류에 싣는 법령 발췌 — 길면 낱말 경계에서 자르고(번호만 남은 끝 줄은 뗀다) "⋯ (이하 생략)" 으로 끝낸다.
+ * Markdown 본문과 정본이 같은 발췌를 싣는다.
+ */
+export function legalExcerpt(body: string): string {
+  if (body.length < LEGAL_EXCERPT_MAX) return body;
+  let cut = body.slice(0, LEGAL_EXCERPT_MAX);
+  const boundary = Math.max(cut.lastIndexOf(" "), cut.lastIndexOf("\n"));
+  if (boundary > LEGAL_EXCERPT_MAX / 2) cut = cut.slice(0, boundary);
+  cut = cut.trimEnd().replace(/\n\s*(?:\d+\.?|[①-⑳]|[가-하]\.)$/, "").trimEnd();
+  return cut + LEGAL_EXCERPT_MORE;
+}
 const DEFAULT_SAFETY_DISCLAIMER =
   "본 문서는 agent-safety-oss 가 생성한 초안입니다. 결재·제출 전에 안전관리자 본인이 본문·법령 인용·필수 항목을 직접 검토하고, review_safety_document 도구로 환각·누락을 확인하세요. 작성 주체는 안전관리자이며 본 OSS 는 작성 보조만 수행합니다.";
 
@@ -590,9 +613,9 @@ function buildMetaRows(document: DocumentNode, draft: Record<string, unknown>): 
 }
 
 function renderMeta(input: SafetyDocumentDoclangInput): string {
-  if (!input.metaRows) return keyValueTable("문서 메타", buildMetaRows(input.document, input.draft));
+  if (!input.metaRows) return keyValueTable(META_TABLE_TITLE, buildMetaRows(input.document, input.draft));
   const rows = input.metaRows.map((row): [unknown, unknown] => [row.label, isEmptyValue(row.value) ? (input.canonical ? "" : (row.placeholder ?? "")) : row.value]);
-  return [input.canonical ? heading(2, "문서 메타") : "", keyValueTable("문서 메타", rows)].filter(Boolean).join("\n");
+  return [input.canonical ? heading(2, META_TABLE_TITLE) : "", keyValueTable(META_TABLE_TITLE, rows)].filter(Boolean).join("\n");
 }
 
 /** 결재선 — 정본은 성명·서명·일자 칸을 손으로 채우게 비워 둔다 */
@@ -611,9 +634,14 @@ function renderApprovalChain(draft: Record<string, unknown>, canonical = false):
 function shouldSkipGenericSection(sec: DocumentSection): boolean {
   const keys = (sec.fields ?? []).map((field) => field.key);
   if (keys.length === 0) return false;
-  if (keys.every((key) => COMMON_META_KEYS.has(key)) && /문서\s*메타|사업장\s*정보/.test(sec.title)) return true;
+  if (keys.every((key) => COMMON_META_KEYS.has(key)) && /문서\s*(?:메타|정보)|사업장\s*정보/.test(sec.title)) return true;
   if (keys.every((key) => COMMON_APPROVAL_KEYS.has(key)) && /결재선/.test(sec.title)) return true;
   return false;
+}
+
+/** 공통 표(문서 정보·결재선)로 따로 그리는 절인지 — 절 본문으로는 싣지 않는다 */
+export function isCommonSection(sec: DocumentSection): boolean {
+  return shouldSkipGenericSection(sec);
 }
 
 /** 제목 끝 괄호가 근거 표기인지 — "(고시 §16 ① 3호)" "(건설기술진흥법)" */
@@ -625,20 +653,45 @@ const TRAILING_SOURCE = /\s*\(([^()]*(?:§|제\d+조|고시|법|규칙|KOSHA)[^(
  */
 export function sectionHeadingWithSource(title: string, legalSource: string | undefined): string {
   if (!legalSource) return title;
-  return `${title.replace(TRAILING_SOURCE, "")} (${legalSource})`;
+  const source = legalSource.replace(/\s+\+\s+/g, " · ");
+  let base = title.replace(TRAILING_SOURCE, "");
+  // 제목 끝 괄호("(별표 4 제2호)")가 근거에 그대로 들어 있으면 제목 쪽을 뗀다 — 같은 말을 두 번 싣지 않는다
+  const tail = base.match(/\s*\(([^()]+)\)\s*$/);
+  if (tail && source.replace(/\s+/g, "").includes(tail[1].replace(/\s+/g, ""))) base = base.slice(0, tail.index);
+  return `${base} (${source})`;
 }
 
-function sectionTitle(index: number, section: DocumentSection): string {
-  const hasOwnNumber = /^\s*(\d+[\.\-)]|[①-⑳]|\([0-9]+\)|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ][\s.\-]|[가나다라마바사아자차]\.\s)/.test(
-    section.title,
-  );
-  return hasOwnNumber ? section.title : `${index}. ${section.title}`;
+const OWN_SECTION_NUMBER = /^\s*(\d+[\.\-)]|[①-⑳]|\([0-9]+\)|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ][\s.\-]|[가나다라마바사아자차]\.\s)/;
+const ARABIC_SECTION_NUMBER = /^\s*(\d+)\.\s+/;
+
+/**
+ * 본문에 싣는 절과 그 제목(번호 포함) — 공통 표로 따로 그리는 절은 뺀다.
+ * 제 번호가 없는 절에는 순서 번호를 붙이고, 제 번호가 있으면 그대로 쓴다.
+ * 다만 "1. …" 꼴의 번호가 붙은 공통 절을 뺀 탓에 남은 절이 2번부터 시작하면 뺀 만큼 번호를 당긴다
+ * (공통 절에 번호가 없는 서류 — 법정 서식의 번호 체계 — 는 그대로다). Markdown 본문과 정본이 같은 제목을 쓴다.
+ */
+export function numberedSections(sections: DocumentSection[]): Array<{ section: DocumentSection; title: string }> {
+  const out: Array<{ section: DocumentSection; title: string }> = [];
+  let skippedNumbered = 0;
+  for (const section of sections) {
+    if (shouldSkipGenericSection(section)) {
+      if (ARABIC_SECTION_NUMBER.test(section.title)) skippedNumbered += 1;
+      continue;
+    }
+    const arabic = section.title.match(ARABIC_SECTION_NUMBER);
+    const shifted = arabic && skippedNumbered > 0 ? Number(arabic[1]) - skippedNumbered : 0;
+    const title = shifted >= 1
+      ? `${shifted}. ${section.title.slice(arabic![0].length)}`
+      : OWN_SECTION_NUMBER.test(section.title) ? section.title : `${out.length + 1}. ${section.title}`;
+    out.push({ section, title });
+  }
+  return out;
 }
 
-function renderSection(index: number, section: DocumentSection, draft: Record<string, unknown>, canonical = false): string {
+function renderSection(numbered: string, section: DocumentSection, draft: Record<string, unknown>, canonical = false): string {
   const custom = customXml([{ tag: CUSTOM_TAG.legalSource, value: section.legalSource }]);
   // 정본은 절 제목에 근거를 함께 적는다 (Markdown 본문·결재본과 같은 제목)
-  const title = canonical ? sectionHeadingWithSource(sectionTitle(index, section), section.legalSource) : sectionTitle(index, section);
+  const title = canonical ? sectionHeadingWithSource(numbered, section.legalSource) : numbered;
   const body = [heading(2, title, custom)];
 
   if (section.fields.length > 0) {
@@ -704,7 +757,7 @@ function renderHazards(input: SafetyDocumentDoclangInput): string {
     heading(2, title),
     simpleTable(
       input.canonical ? "식별된 위험 요소" : "위험 요소",
-      ["위험 분류", "카테고리"],
+      HAZARD_TABLE_HEADERS,
       input.hazards.map((hazard) => [hazard.label, hazardCategoryLabel(hazard.category)]),
     ),
   ].join("\n");
@@ -734,12 +787,12 @@ function renderControls(input: SafetyDocumentDoclangInput): string {
   const rows = input.controls.slice(0, 15).map((control) => [
     CONTROL_TIER_LABELS[control.ericLevel] ?? control.ericLevel,
     control.label,
-    input.directControlIris.has(control.iri) ? "직접" : "—",
+    input.directControlIris.has(control.iri) ? "" : CONTROL_GENERAL_NOTE,
   ]);
   return [
     headingXml,
     input.canonical ? "" : textElement("ERIC-PP 5계층은 제거, 대체, 공학적, 관리적, 보호구 순으로 상위 계층 통제를 우선 적용합니다."),
-    simpleTable("권장 안전대책", ["위계", "대책", "매핑"], rows),
+    simpleTable("권장 안전대책", CONTROL_TABLE_HEADERS, rows),
   ].join("\n");
 }
 
@@ -763,7 +816,7 @@ function renderLegalBasis(input: SafetyDocumentDoclangInput): string {
   for (const iri of legalBasis) {
     const excerpt = input.legalBodyByIri.get(iri);
     body.push(heading(3, renderIri(iri), customXml([{ tag: CUSTOM_TAG.legalBasis, values: [iri] }])));
-    if (excerpt) body.push(textElement(excerpt.length >= 200 ? `${excerpt.slice(0, 200)} ⋯ (전문은 별첨)` : excerpt));
+    if (excerpt) body.push(textElement(legalExcerpt(excerpt)));
   }
   if (input.legalEditionsNote) body.push(textElement(input.legalEditionsNote));
   if (input.document.penaltyOnMissing) {
@@ -782,7 +835,7 @@ function renderEmergencyContacts(draft: Record<string, unknown>, canonical = fal
   return [
     heading(2, "비상연락망"),
     listElement([
-      `119 (소방): ${contacts.fire ?? "119"}`,
+      `소방·구급: ${contacts.fire ?? "119"}`,
       `관할 지방고용노동청: ${contacts.labor ?? missing}`,
       `응급의료기관: ${contacts.hospital ?? missing}`,
       `사업주 비상연락: ${contacts.owner ?? missing}`,
@@ -826,7 +879,7 @@ export function serializeSafetyDocumentToDoclang(input: SafetyDocumentDoclangInp
     { tag: CUSTOM_TAG.documentCategory, value: input.documentCategory },
     { tag: CUSTOM_TAG.legalBasis, values: document.legalBasis ?? [] },
   ]);
-  const genericSections = input.sections.filter((section) => !shouldSkipGenericSection(section));
+  const genericSections = numberedSections(input.sections);
   const canonical = input.canonical === true;
   const body = [
     metadataToHead(document),
@@ -837,7 +890,7 @@ export function serializeSafetyDocumentToDoclang(input: SafetyDocumentDoclangInp
     renderMeta(input),
     renderApprovalChain(draft, canonical),
     renderWorkConditions(draft, canonical),
-    ...genericSections.map((section, index) => renderSection(index + 1, section, draft, canonical)),
+    ...genericSections.map(({ section, title }) => renderSection(title, section, draft, canonical)),
     renderHazards(input),
     renderWorkSteps(input),
     renderControls(input),
@@ -847,7 +900,7 @@ export function serializeSafetyDocumentToDoclang(input: SafetyDocumentDoclangInp
     renderWorkerNotification(draft),
     input.document.retention ? textElement(`보존: ${input.document.retention}`) : "",
     canonical ? "" : textElement(input.safetyDisclaimer ?? DEFAULT_SAFETY_DISCLAIMER),
-    fieldRegion(genericSections, draft),
+    fieldRegion(genericSections.map(({ section }) => section), draft),
   ].filter(Boolean);
 
   const xml = `<${TAG.root} xmlns="${DOCLANG_NAMESPACE}" version="${DOCLANG_VERSION}">\n${body.join("\n")}\n</${TAG.root}>\n`;

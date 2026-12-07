@@ -41,7 +41,7 @@ import { findSecondNamedWork, getWorkSteps, pickFocusSteps, stepNameHasWord, ste
 import { resolveWorkConditions, RULE_SCOPE } from "../lib/work-conditions.js";
 import { applyInputMigrations, readInputMigrations } from "../lib/input-migrations.js";
 import { fieldDetailTable } from "../lib/field-detail.js";
-import { conditionRuleLine, HAZARDS_UNDECIDED_TEXT, hazardCategoryLabel, hazardSectionTitle, koshaGuideRows, sectionHeadingWithSource, resolveDraftFieldValue, serializeSafetyDocumentToDoclang, workConditionRows, type SafetyDocumentDoclangInput, type WorkConditionMeasures, type WorkStepTable } from "../lib/doclang-serializer.js";
+import { conditionRuleLine, CONTROL_GENERAL_NOTE, CONTROL_TABLE_HEADERS, CONTROL_TIER_LABELS, HAZARD_TABLE_HEADERS, HAZARDS_UNDECIDED_TEXT, hazardCategoryLabel, hazardSectionTitle, koshaGuideRows, legalExcerpt, META_TABLE_TITLE, numberedSections, sectionHeadingWithSource, resolveDraftFieldValue, serializeSafetyDocumentToDoclang, workConditionRows, type SafetyDocumentDoclangInput, type WorkConditionMeasures, type WorkStepTable } from "../lib/doclang-serializer.js";
 
 /** 작업 단계별 표에서 한 줄(단계·재해유형)에 적는 근거 수 */
 /** 서류에 싣는 별표 본문 상한 — 작업계획서의 별표 4 처럼 그 서류가 갖출 항목 목록이면 잘리지 않게 */
@@ -318,22 +318,6 @@ function inferCategoryFromDocId(docId: string): string {
   return "construction_work";
 }
 
-const COMMON_META_KEYS = new Set([
-  "documentNumber",
-  "siteName",
-  "compileDate",
-  "compiler",
-]);
-
-const COMMON_APPROVAL_KEYS = new Set([
-  "compiler_sign",
-  "compilerSign",
-  "supervisor_sign",
-  "supervisorSign",
-  "principal_sign",
-  "principalSign",
-  "approver_name",
-]);
 
 function isEmptyValue(value: unknown): boolean {
   return value === undefined || value === null || value === "";
@@ -500,23 +484,11 @@ function renderApprovalChain(chain: any): string {
 function renderEmergencyContacts(c: any): string {
   const e = (c ?? {}) as { fire?: string; labor?: string; hospital?: string; owner?: string };
   return [
-    `- 119 (소방): ${e.fire ?? "119"}`,
+    `- 소방·구급: ${e.fire ?? "119"}`,
     `- 관할 지방고용노동청: ${e.labor ?? "(미기재 — 작성 필수)"}`,
     `- 응급의료기관: ${e.hospital ?? "(미기재 — 작성 필수)"}`,
     `- 사업주 비상연락: ${e.owner ?? "(미기재 — 작성 필수)"}`,
   ].join("\n");
-}
-
-function shouldSkipGenericSection(sec: DocumentSection): boolean {
-  const keys = (sec.fields ?? []).map((f) => f.key);
-  if (keys.length === 0) return false;
-  const metaOnly = keys.every((key) => COMMON_META_KEYS.has(key));
-  if (metaOnly && /문서\s*메타|사업장\s*정보/.test(sec.title)) return true;
-
-  const approvalOnly = keys.every((key) => COMMON_APPROVAL_KEYS.has(key));
-  if (approvalOnly && /결재선/.test(sec.title)) return true;
-
-  return false;
 }
 
 /** 문서 메타 칸 하나 — 값이 비면 Markdown 본문은 placeholder 를, 정본은 빈칸을 싣는다 */
@@ -551,14 +523,6 @@ function documentMetaRows(doc: DocumentNode, draft: Record<string, any>): Docume
   return rows;
 }
 
-/** 대책 위계 이름 */
-const CONTROL_TIER_LABEL: Record<number, string> = {
-  1: "1. 제거 (Elimination)",
-  2: "2. 대체 (Substitution)",
-  3: "3. 공학적 (Engineering)",
-  4: "4. 관리적 (Administrative)",
-  5: "5. 보호구 (PPE)",
-};
 /** 위계별로 보여 줄 대책 수 (관리적·공학적은 4개씩, 제거·대체·보호구는 2개씩) */
 const CONTROL_TIER_CAP: Record<number, number> = { 1: 2, 2: 2, 3: 4, 4: 4, 5: 2 };
 const CONTROL_DISPLAY_MAX = 15;
@@ -631,7 +595,7 @@ async function renderGeneric(
   // decision 005 / 결함 정정: 문서메타 표의 모든 셀을 formatMarkdownCell 로 일원화.
   // siteName="A | 사망 | 50세" 같은 파이프 포함 값이 2열표를 4열로 붕괴시키거나,
   // supervisor 줄바꿈이 행을 누출시키는 것을 방지 (파이프 \| 이스케이프, 줄바꿈 <br>).
-  lines.push(`## 문서 메타`);
+  lines.push(`## ${META_TABLE_TITLE}`);
   lines.push("");
   lines.push(`| 항목 | 내용 |`);
   lines.push(`|---|---|`);
@@ -655,7 +619,6 @@ async function renderGeneric(
   lines.push("");
 
   // 작업 조건 — workConditions 입력 있을 때 자동 노출
-  let secNo = 1;
   // 작업 조건 — 항목별 값(객체)이면 항목마다, 조건 이름 목록·글("강풍")이면 한 줄로 (정본과 같은 칸)
   const conditionRows = workConditionRows(d.workConditions);
   if (conditionRows.length > 0) {
@@ -669,11 +632,9 @@ async function renderGeneric(
   }
 
   // 4+. 양식 섹션 자동 렌더 (inputGuide 포함 — LLM 빈칸 작성 보조)
-  for (const sec of sections) {
-    if (shouldSkipGenericSection(sec)) continue;
-    // sec.title 이 이미 "1.", "1)", "①", "Ⅰ.", "가." 등으로 시작하면 renderer 자동 번호 생략 (별지 호 양식 충돌 방지)
-    const titleHasOwnNumber = /^\s*(\d+[\.\-)]|[①-⑳]|\([0-9]+\)|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ][\s.\-]|[가나다라마바사아자차]\.\s)/.test(sec.title);
-    const heading = `## ${sectionHeadingWithSource(titleHasOwnNumber ? sec.title : `${secNo}. ${sec.title}`, sec.legalSource)}`;
+  // 절 번호는 정본과 한 벌(numberedSections) — 공통 절은 빼고, 제 번호가 있는 절은 그 번호를 쓴다
+  for (const { section: sec, title: numberedTitle } of numberedSections(sections)) {
+    const heading = `## ${sectionHeadingWithSource(numberedTitle, sec.legalSource)}`;
     lines.push(heading);
     lines.push("");
 
@@ -725,7 +686,6 @@ async function renderGeneric(
       for (const n of sec.notes) lines.push(`> ${n}`);
     }
     lines.push("");
-    secNo += 1;
   }
 
   // 부속 정보(위험요소·통제·KOSHA·법령·비상·통지)는 모두 라벨로 표기 — 양식 본문 번호와 충돌 방지.
@@ -744,7 +704,7 @@ async function renderGeneric(
           : `> (그래프 매핑된 Hazard 없음)`,
     );
   } else {
-    lines.push(`| 위험 분류 | 카테고리 |`);
+    lines.push(`| ${HAZARD_TABLE_HEADERS.join(" | ")} |`);
     lines.push(`|---|---|`);
     for (const h of hazards) lines.push(`| ${h.label} | ${hazardCategoryLabel(h.category)} |`);
   }
@@ -786,15 +746,15 @@ async function renderGeneric(
     lines.push(`> (그래프 매핑된 Control 없음)`);
   } else {
     const { directlyMapped, direct, indirect, selected } = selectDisplayedControls(controls, directControlIris, hazards);
-    const labelMap = CONTROL_TIER_LABEL;
+    const labelMap = CONTROL_TIER_LABELS;
 
     lines.push(`> 직접 매핑 ${direct.length}개 + 일반 ${indirect.length}개 중 위계별 선별 ${selected.length}개 표시`);
     lines.push("");
-    lines.push(`| 위계 | 대책 | 매핑 |`);
+    lines.push(`| ${CONTROL_TABLE_HEADERS.join(" | ")} |`);
     lines.push(`|---|---|:---:|`);
     for (const c of selected) {
-      const directMark = directlyMapped.has(c.iri) ? "직접" : "—";
-      lines.push(`| ${labelMap[c.ericLevel] ?? c.ericLevel} | ${c.label} | ${directMark} |`);
+      const note = directlyMapped.has(c.iri) ? "" : CONTROL_GENERAL_NOTE;
+      lines.push(`| ${labelMap[c.ericLevel] ?? c.ericLevel} | ${c.label} | ${note} |`);
     }
   }
   lines.push("");
@@ -821,11 +781,10 @@ async function renderGeneric(
       lines.push(`### ${renderIri(l)}`);
       // 결재본 인쇄 면적 절약 — 200자 발췌 (handler 가 400자로 한 번 읽어서 전달)
       const fullBody = legalBodyByIri.get(l);
-      const body = fullBody ? fullBody.slice(0, 200) : undefined;
-      if (body) {
+      if (fullBody) {
         lines.push("");
         lines.push("```");
-        lines.push(body.length >= 200 ? body + " ⋯ (전문은 별첨)" : body);
+        lines.push(legalExcerpt(fullBody));
         lines.push("```");
       }
       lines.push("");

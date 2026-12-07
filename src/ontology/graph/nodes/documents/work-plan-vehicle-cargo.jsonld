@@ -121,7 +121,7 @@
       ]
     },
     {
-      "title": "2. 차량계 하역운반기계등을 사용하는 작업 작업계획서 (별표 4 제2호)",
+      "title": "2. 작업계획서 내용 (별표 4 제2호)",
       "legalSource": "산업안전보건기준에 관한 규칙 제38조 + 별표 4 제2호",
       "fields": [
         {
@@ -156,13 +156,7 @@
             "작업 전 TBM 에서 작업계획서 내용 설명 (2026-03-02 07:30, 참석 12명 서명)"
           ],
           "checkPoints": []
-        }
-      ]
-    },
-    {
-      "title": "3. 현장 추가 항목 (별표 4 기재 항목 외 — 선택)",
-      "legalSource": "",
-      "fields": [
+        },
         {
           "key": "workCommander",
           "label": "작업지휘자 (안전보건규칙 제39조)",
@@ -173,7 +167,13 @@
             "공사팀 홍길동 과장 — 작업 시작부터 끝까지 현장에서 지휘"
           ],
           "checkPoints": []
-        },
+        }
+      ]
+    },
+    {
+      "title": "3. 현장 추가 항목 (별표 4 기재 항목 외 — 선택)",
+      "legalSource": "",
+      "fields": [
         {
           "key": "machineList",
           "label": "투입 하역운반기계",
@@ -268,11 +268,12 @@
     "alignSource": "align-nodes-bulk.ts (KOSHA 권고 + 산안법 본문 기반)"
   },
   "hasHazard": [
-    "hazard:struck_by",
-    "hazard:crushing",
+    "hazard:fall_from_height",
     "hazard:fall_object",
-    "hazard:falling_object",
-    "hazard:traffic_accident"
+    "hazard:struck_by_overturn",
+    "hazard:machine_entanglement",
+    "hazard:cave_in",
+    "hazard:struck_by"
   ],
   "appliesToActivities": [
     "activity:vehicle_cargo"
