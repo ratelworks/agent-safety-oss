@@ -3,7 +3,8 @@
  * test-draft-readability.ts — 서류 초안(한글 파일)을 현장에서 읽고 채울 수 있는가
  *
  *   1. 칸 폭 — 2열 표의 둘째 열에 빈칸(적을 자리)이 있으면 둘째 열이 첫째 열보다 좁지 않다
- *   2. 낱말 — 표 제목·머리에 시스템 낱말·영문 단계 이름이 없다(바꾼 낱말이 실제로 실려 있는지도 본다)
+ *   2. 낱말 — 표 제목·머리에 시스템 낱말·영문 단계 이름이 없다(바꾼 낱말이 실제로 실려 있는지도 본다).
+ *      대책 표의 머리는 그 표를 싣는 서류에서 본다(차량계 두 작업계획서는 대책 표 대신 조문 조치를 싣는다)
  *   3. 구획 — 법정 항목 구획이 1번부터 시작하고, 제목에 출처가 한 번만 있고, 낱말이 겹치지 않는다
  *   4. 작업지휘자 칸 — 「선택」 구획이 아니라 법정 항목 구획에 있다 (제39조제1항이 든 호의 서류)
  *   5. 법령 발췌 — 줄 경계에서 잘리고(번호만 남은 줄이 없다) 「이하 생략」으로 끝난다
@@ -31,7 +32,10 @@ const COMPILE_DATE = "2026-04-02";
 const SYSTEM_CELLS = ["문서 메타", "카테고리", "위계", "매핑", "위험 분류"];
 const ENGLISH_TIERS = ["Elimination", "Substitution", "Engineering", "Administrative", "PPE"];
 /** 바꾼 낱말 — 실제로 실려 있어야 한다(표가 통째로 빠져서 통과하는 일을 막는다) */
-const SITE_CELLS = ["문서 정보", "위험 요소", "구분", "우선순위", "대책", "비고"];
+const SITE_CELLS = ["문서 정보", "위험 요소", "구분"];
+/** 대책 표를 싣는 서류와 그 표의 머리 */
+const CONTROL_TABLE_PLAN = "work_plan_excavation";
+const CONTROL_CELLS = ["우선순위", "대책", "비고"];
 const ITEMS_TITLE = "작업계획서 내용";
 /** 법정 항목 구획의 제목 줄 — "N. 작업계획서 내용 (출처)" (같은 말로 시작하는 칸 이름과 가린다) */
 const ITEMS_HEADING = /^\d+\.\s작업계획서 내용\s\(/;
@@ -117,6 +121,14 @@ async function main(): Promise<void> {
   check("별표 4 작업계획서: 항목 구획 제목이 「작업계획서 내용 (별표 4 제N호)」다", badTitles.length === 0, badTitles.join(" / "));
   const optionalCommander = annexPlans.filter((d) => d.sections.some((s) => s.title.includes(OPTIONAL_TITLE) && (s.fields ?? []).some((f) => f.label.startsWith(COMMANDER_LABEL)))).map((d) => d.docId);
   check("별표 4 작업계획서: 「선택」 구획에 작업지휘자 칸이 없다", optionalCommander.length === 0, optionalCommander.join(" / "));
+
+  // 2. 낱말 — 대책 표의 머리
+  const controlSection = await hwpxSection(CONTROL_TABLE_PLAN);
+  const controlCells = tablesOf(controlSection).flatMap((t) => t.rows.flat().map((c) => c.text));
+  const missingControl = CONTROL_CELLS.filter((w) => !controlCells.some((t) => t.trim() === w));
+  check(`${CONTROL_TABLE_PLAN}: 대책 표의 머리가 「${CONTROL_CELLS.join(" | ")}」다`, missingControl.length === 0, `없음: ${missingControl.join(" / ")}`);
+  const controlEnglish = [...new Set(controlCells.filter((t) => ENGLISH_TIERS.some((w) => t.includes(w))))];
+  check(`${CONTROL_TABLE_PLAN}: 대책 단계 이름에 영문이 없다`, controlCells.length > 0 && controlEnglish.length === 0, controlEnglish.slice(0, 3).join(" / "));
 
   for (const plan of VEHICLE_PLANS) {
     const section = await hwpxSection(plan.docId);

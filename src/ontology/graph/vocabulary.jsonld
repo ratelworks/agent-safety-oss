@@ -2504,6 +2504,42 @@
       ]
     },
     {
+      "@id": "https://safety.ratelworks.org/ontology/v1/usesCondition",
+      "@type": "owl:ObjectProperty",
+      "rdfs:label": "usesCondition",
+      "rdfs:isDefinedBy": {
+        "@id": "https://safety.ratelworks.org/ontology/v1/vocabulary"
+      },
+      "schema:domainIncludes": [
+        {
+          "@id": "https://safety.ratelworks.org/ontology/v1/Document"
+        }
+      ],
+      "schema:rangeIncludes": [
+        {
+          "@id": "https://safety.ratelworks.org/ontology/v1/WorkCondition"
+        }
+      ]
+    },
+    {
+      "@id": "https://safety.ratelworks.org/ontology/v1/usesConditionWhenNamed",
+      "@type": "owl:ObjectProperty",
+      "rdfs:label": "usesConditionWhenNamed",
+      "rdfs:isDefinedBy": {
+        "@id": "https://safety.ratelworks.org/ontology/v1/vocabulary"
+      },
+      "schema:domainIncludes": [
+        {
+          "@id": "https://safety.ratelworks.org/ontology/v1/Document"
+        }
+      ],
+      "schema:rangeIncludes": [
+        {
+          "@id": "https://safety.ratelworks.org/ontology/v1/WorkCondition"
+        }
+      ]
+    },
+    {
       "@id": "https://safety.ratelworks.org/ontology/v1/validation",
       "@type": "owl:DatatypeProperty",
       "rdfs:label": "validation",

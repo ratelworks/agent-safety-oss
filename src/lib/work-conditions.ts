@@ -57,6 +57,8 @@ export interface ResolvedConditionRule {
   requirement: string;
   basis: string;
   basisIri: string;
+  /** 근거가 조문일 때 그 조의 번호와 제목 — "제172조(접촉의 방지)" */
+  basisHeading?: string;
   threshold?: string;
   legalWeight: string;
   scope: (typeof RULE_SCOPE)[keyof typeof RULE_SCOPE];
@@ -102,12 +104,20 @@ async function labelOf(iri: string): Promise<string> {
   return node?.title ?? node?.label ?? iri;
 }
 
-async function basisLabel(rule: ConditionRuleNode): Promise<{ label: string; iri: string }> {
+/** 조문 주소의 끝("172"·"221의2")을 조 번호로 — "제172조"·"제221조의2" */
+function articleNumberLabel(articleIri: string): string {
+  const [no, branch] = (articleIri.split(":").pop() ?? "").split("의");
+  return no ? `제${no}조${branch ? `의${branch}` : ""}` : "";
+}
+
+async function basisLabel(rule: ConditionRuleNode): Promise<{ label: string; iri: string; heading?: string }> {
   if (rule.basisArticle) {
     const base = renderIri(rule.basisArticle);
     const para = rule.paragraph ? ` 제${rule.paragraph}항` : "";
     const item = rule.item ? ` 제${rule.item}호` : "";
-    return { label: `${base}${para}${item}`, iri: rule.basisArticle };
+    const number = articleNumberLabel(rule.basisArticle);
+    const title = ((await getNode(rule.basisArticle)) as { title?: string } | undefined)?.title;
+    return { label: `${base}${para}${item}`, iri: rule.basisArticle, ...(number && title ? { heading: `${number}(${title})` } : {}) };
   }
   const no = (rule.basisGuide ?? "").split("/").pop() ?? "";
   const where = [rule.guideSection, rule.guideClause].filter(Boolean).join(" ");
@@ -143,39 +153,60 @@ export async function resolveWorkConditions(
     for (const { c, name } of hits) {
       if (seen.has(c["@id"])) continue;
       seen.add(c["@id"]);
-      const rules: ResolvedConditionRule[] = [];
-      for (const r of c.conditionRules ?? []) {
-        const scoped = [...(r.appliesToActivity ?? []), ...(r.appliesTo ?? [])];
-        const scope =
-          scoped.length === 0
-            ? RULE_SCOPE.anyWork
-            : scoped.some((t) => targets.has(t))
-              ? RULE_SCOPE.thisWork
-              : RULE_SCOPE.otherWork;
-        const basis = await basisLabel(r);
-        rules.push({
-          requirement: r.requirement,
-          basis: basis.label,
-          basisIri: basis.iri,
-          ...(r.threshold ? { threshold: r.threshold } : {}),
-          legalWeight: r.legalWeight ?? (r.basisArticle ? "mandatory" : "recommended"),
-          scope,
-          ...(scoped.length ? { appliesTo: [...new Set(await Promise.all(scoped.map(labelOf)))] } : {}),
-        });
-      }
-      const order = [RULE_SCOPE.thisWork, RULE_SCOPE.anyWork, RULE_SCOPE.otherWork];
-      rules.sort((a, b) => order.indexOf(a.scope) - order.indexOf(b.scope));
-      out.push({
-        condition: c["@id"],
-        title: c.title,
-        ...(c.conditionAxis ? { axis: c.conditionAxis } : {}),
-        ...(c.description ? { description: c.description } : {}),
-        matchedBy: name,
-        rules,
-      });
+      out.push(await resolveCondition(c, name, targets));
     }
   }
   return { conditions: out, unmatched, notCovered };
+}
+
+/** 조건 노드 하나의 조치를 정리한다 — 이 작업에 해당 → 작업 종류와 무관 → 다른 작업에 해당 순 */
+async function resolveCondition(c: ConditionNode, matchedBy: string, targets: Set<string>): Promise<ResolvedCondition> {
+  const rules: ResolvedConditionRule[] = [];
+  for (const r of c.conditionRules ?? []) {
+    const scoped = [...(r.appliesToActivity ?? []), ...(r.appliesTo ?? [])];
+    const scope =
+      scoped.length === 0
+        ? RULE_SCOPE.anyWork
+        : scoped.some((t) => targets.has(t))
+          ? RULE_SCOPE.thisWork
+          : RULE_SCOPE.otherWork;
+    const basis = await basisLabel(r);
+    rules.push({
+      requirement: r.requirement,
+      basis: basis.label,
+      basisIri: basis.iri,
+      ...(basis.heading ? { basisHeading: basis.heading } : {}),
+      ...(r.threshold ? { threshold: r.threshold } : {}),
+      legalWeight: r.legalWeight ?? (r.basisArticle ? "mandatory" : "recommended"),
+      scope,
+      ...(scoped.length ? { appliesTo: [...new Set(await Promise.all(scoped.map(labelOf)))] } : {}),
+    });
+  }
+  const order = [RULE_SCOPE.thisWork, RULE_SCOPE.anyWork, RULE_SCOPE.otherWork];
+  rules.sort((a, b) => order.indexOf(a.scope) - order.indexOf(b.scope));
+  return {
+    condition: c["@id"],
+    title: c.title,
+    ...(c.conditionAxis ? { axis: c.conditionAxis } : {}),
+    ...(c.description ? { description: c.description } : {}),
+    matchedBy,
+    rules,
+  };
+}
+
+/**
+ * 조건 노드를 이름이 아니라 노드 주소로 가져온다 — 서류가 이어 둔 조건처럼 무엇인지 이미 정해진 경우.
+ * 받은 순서대로 돌려주고, 없는 주소는 건너뛴다.
+ */
+export async function resolveConditionsByIri(iris: string[], work?: { iri?: string; activity?: string }): Promise<ResolvedCondition[]> {
+  const conds = await loadConditions();
+  const targets = new Set([work?.iri, work?.activity].filter((x): x is string => Boolean(x)));
+  const out: ResolvedCondition[] = [];
+  for (const iri of [...new Set(iris)]) {
+    const c = conds.find((x) => x["@id"] === iri);
+    if (c) out.push(await resolveCondition(c, c.title, targets));
+  }
+  return out;
 }
 
 /** 번들에 있는 작업 조건 이름 (입력 안내용) */

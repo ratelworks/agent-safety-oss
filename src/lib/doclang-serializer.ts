@@ -93,6 +93,8 @@ export const CONTROL_TIER_LABELS: Record<number, string> = {
 };
 /** 대책 표의 머리와, 이 서류의 위험 요소에 이어지지 않은 대책(일반 원칙)의 비고 */
 export const CONTROL_TABLE_HEADERS = ["우선순위", "대책", "비고"];
+/** 작업 조건 조치 구획의 제목 */
+export const CONDITION_MEASURES_TITLE = "작업 조건별 지켜야 할 조치";
 export const CONTROL_GENERAL_NOTE = "일반 원칙";
 /** 문서 정보 표·위험 요소 표의 이름과 머리 */
 export const META_TABLE_TITLE = "문서 정보";
@@ -247,13 +249,22 @@ export function koshaGuideRows(
 /** 작업 조건 하나의 조치 — 법령 조치(mandatory) 먼저, 기준값·근거는 원문 그대로 */
 export interface WorkConditionMeasures {
   title: string;
-  rules: Array<{ requirement: string; basis: string; threshold?: string; mandatory: boolean }>;
+  /** heading = 근거 조의 번호와 제목("제172조(접촉의 방지)") — 조치 줄 맨 앞에 두어 무엇에 관한 조치인지 먼저 보이게 한다 */
+  rules: Array<{ requirement: string; basis: string; threshold?: string; mandatory: boolean; heading?: string }>;
 }
 
-/** 조건 조치 한 줄 — "[법령] 조치 (기준: …) — 근거" */
+/** 서류에 이어진 조건의 조치와 작업명·조건 입력에서 찾은 조치를 합친다 — 같은 조건은 한 번만 싣는다(서류 쪽을 쓴다) */
+export function mergeConditionMeasures(documentConditions?: WorkConditionMeasures[], workConditions?: WorkConditionMeasures[]): WorkConditionMeasures[] {
+  const merged = [...(documentConditions ?? [])];
+  for (const c of workConditions ?? []) if (!merged.some((m) => m.title === c.title)) merged.push(c);
+  return merged;
+}
+
+/** 조건 조치 한 줄 — "[법령] 제N조(제목) 조치 (기준: …) — 근거". 조치 문장이 조 번호로 시작하면(조 전체가 한 문장인 조문) 제목을 다시 붙이지 않는다 */
 export function conditionRuleLine(r: WorkConditionMeasures["rules"][number]): string {
   const requirement = r.requirement.replace(/\s*<(?:개정|신설)[^>]*>/g, "");
-  return `[${r.mandatory ? "법령" : "권고"}] ${requirement}${r.threshold ? ` (기준: ${r.threshold})` : ""} — ${r.basis}`;
+  const lead = r.heading && !requirement.startsWith(r.heading.split("(")[0]) ? `${r.heading} ` : "";
+  return `[${r.mandatory ? "법령" : "권고"}] ${lead}${requirement}${r.threshold ? ` (기준: ${r.threshold})` : ""} — ${r.basis}`;
 }
 
 export interface SafetyDocumentDoclangInput {
@@ -273,6 +284,8 @@ export interface SafetyDocumentDoclangInput {
   documentCategory: string;
   missingRequiredCount: number;
   workStepTable?: WorkStepTable;
+  /** 서류에 이어진 작업 조건의 조치 — 작업명이 없어도 싣고, 있으면 재해유형에서 끌어온 대책 표를 싣지 않는다 */
+  documentConditions?: WorkConditionMeasures[];
   statusText?: string;
   safetyDisclaimer?: string;
   /**
@@ -765,21 +778,28 @@ function renderHazards(input: SafetyDocumentDoclangInput): string {
 
 function renderWorkSteps(input: SafetyDocumentDoclangInput): string {
   const t = input.workStepTable;
-  if (!t) return "";
-  const conditions = (t.conditions ?? []).flatMap((c) => [
+  // 서류에 이어진 조건의 조치는 작업명이 없어도 싣는다
+  const conditions = mergeConditionMeasures(input.documentConditions, t?.conditions).flatMap((c) => [
     heading(3, `작업 조건 — ${c.title}`),
     listElement(c.rules.map((r) => conditionRuleLine(r))),
   ]);
+  if (!t && conditions.length === 0) return "";
   return [
-    ...(conditions.length > 0 ? [heading(2, "작업 조건별 지켜야 할 조치"), ...conditions] : []),
-    heading(2, t.title),
-    // 공종을 정하지 못하면 행이 없다 — 빈 표 대신 그 사실(안내)만 싣는다
-    ...(t.rows.length > 0 ? [simpleTable(t.title, [...t.headers, ...(t.fillColumns ?? [])], t.rows.map((row) => [row[0], row[1], row[2].join(" / "), ...(t.fillColumns ?? []).map(() => "")]))] : []),
-    textElement(t.notice),
+    ...(conditions.length > 0 ? [heading(2, CONDITION_MEASURES_TITLE), ...conditions] : []),
+    ...(t
+      ? [
+          heading(2, t.title),
+          // 공종을 정하지 못하면 행이 없다 — 빈 표 대신 그 사실(안내)만 싣는다
+          ...(t.rows.length > 0 ? [simpleTable(t.title, [...t.headers, ...(t.fillColumns ?? [])], t.rows.map((row) => [row[0], row[1], row[2].join(" / "), ...(t.fillColumns ?? []).map(() => "")]))] : []),
+          textElement(t.notice),
+        ]
+      : []),
   ].join("\n");
 }
 
 function renderControls(input: SafetyDocumentDoclangInput): string {
+  // 서류에 이어진 조건의 조치(근거 조문이 붙은 것)가 실리면 재해유형에서 끌어온 대책 이름 표는 싣지 않는다
+  if (input.documentConditions?.length) return "";
   if (input.canonical && input.controls.length === 0) return "";
   const headingXml = heading(2, "권장 안전대책 (ERIC-PP 위계 — 그래프 추론)");
   if (input.controls.length === 0) return [headingXml, textElement("(그래프 매핑된 Control 없음)")].join("\n");

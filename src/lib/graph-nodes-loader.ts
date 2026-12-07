@@ -65,6 +65,10 @@ export interface DocumentNode {
   standardForm?: Record<string, unknown>;
   guidedBy?: string[];
   legalBasis?: string[];
+  /** 이 서류가 다루는 작업의 조건 — 그 조건의 조치를 초안에 늘 싣는다 */
+  usesCondition?: string[];
+  /** 초안 입력에 그 조건의 이름(장비 이름)이 있을 때만 조치를 싣는 조건 */
+  usesConditionWhenNamed?: string[];
   verificationStatus?: string;
   _meta?: Record<string, unknown>;
 }
@@ -270,6 +274,9 @@ const EDGE_FIELDS: Record<string, string> = {
   // ─── v1.3.x (2026-05-20) — 결정론 룰 레이어 (외부 평가 gap #3) ───
   // Applicability 조건 충족 시 강제되는 control IRIs. graph BFS 에서 "이 룰이 활성되면 어떤 통제가 필요한가" 추적.
   enforces: "enforces", // Applicability → Control (15 Applicability 노드 사용)
+  // 서류 → 작업 조건 — 그 서류가 다루는 작업에서 늘 지켜야 할 조치 / 초안에 그 장비 이름이 있을 때만 싣는 조치
+  usesCondition: "usesCondition",
+  usesConditionWhenNamed: "usesConditionWhenNamed",
 };
 
 async function discoverNodesDir(): Promise<string> {

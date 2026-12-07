@@ -1,0 +1,69 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "workcond:forklift",
+  "@type": "WorkCondition",
+  "title": "지게차 사용",
+  "altLabel": [
+    "지게차"
+  ],
+  "conditionAxis": "장비·작업방식",
+  "description": "지게차로 화물을 싣고 내리거나 옮기는 작업.",
+  "conditionRules": [
+    {
+      "requirement": "① 사업주는 지게차의 허용하중(지게차의 구조, 재료 및 포크ㆍ램 등 화물을 적재하는 장치에 적재하는 화물의 중심위치에 따라 실을 수 있는 최대하중을 말한다)을 초과하여 사용해서는 아니 되며, 안전한 운행을 위한 유지ㆍ관리 및 그 밖의 사항에 대하여 해당 지게차를 제조한 자가 제공하는 제품설명서에서 정한 기준을 준수하여야 한다.",
+      "basisArticle": "art:기준규칙:178",
+      "paragraph": 1,
+      "legalWeight": "mandatory"
+    },
+    {
+      "requirement": "① 사업주는 전조등과 후미등을 갖추지 아니한 지게차를 사용해서는 아니 된다. 다만, 작업을 안전하게 수행하기 위하여 필요한 조명이 확보되어 있는 장소에서 사용하는 경우에는 그러하지 아니하다. <개정 2019.1.31, 2019.12.26>",
+      "basisArticle": "art:기준규칙:179",
+      "paragraph": 1,
+      "legalWeight": "mandatory"
+    },
+    {
+      "requirement": "② 사업주는 지게차 작업 중 근로자와 충돌할 위험이 있는 경우에는 지게차에 후진경보기와 경광등을 설치하거나 후방감지기를 설치하는 등 후방을 확인할 수 있는 조치를 해야 한다. <신설 2019.12.26>",
+      "basisArticle": "art:기준규칙:179",
+      "paragraph": 2,
+      "legalWeight": "mandatory"
+    },
+    {
+      "requirement": "제180조(헤드가드) 사업주는 다음 각 호에 따른 적합한 헤드가드(head guard)를 갖추지 아니한 지게차를 사용해서는 안 된다. 다만, 화물의 낙하에 의하여 지게차의 운전자에게 위험을 미칠 우려가 없는 경우에는 그렇지 않다. <개정 2019.1.31, 2022.10.18> … 1. 강도는 지게차의 최대하중의 2배 값(4톤을 넘는 값에 대해서는 4톤으로 한다)의 등분포정하중(等分布靜荷重)에 견딜 수 있을 것 … 2. 상부틀의 각 개구의 폭 또는 길이가 16센티미터 미만일 것 … 3. 운전자가 앉아서 조작하거나 서서 조작하는 지게차의 헤드가드는 한국산업표준에서 정하는 높이 기준 이상일 것",
+      "basisArticle": "art:기준규칙:180",
+      "legalWeight": "mandatory"
+    },
+    {
+      "requirement": "제181조(백레스트) 사업주는 백레스트(backrest)를 갖추지 아니한 지게차를 사용해서는 아니 된다. 다만, 마스트의 후방에서 화물이 낙하함으로써 근로자가 위험해질 우려가 없는 경우에는 그러하지 아니하다.",
+      "basisArticle": "art:기준규칙:181",
+      "legalWeight": "mandatory"
+    },
+    {
+      "requirement": "제182조(팔레트 등) 사업주는 지게차에 의한 하역운반작업에 사용하는 팔레트(pallet) 또는 스키드(skid)는 다음 각 호에 해당하는 것을 사용하여야 한다. … 1. 적재하는 화물의 중량에 따른 충분한 강도를 가질 것 … 2. 심한 손상ㆍ변형 또는 부식이 없을 것",
+      "basisArticle": "art:기준규칙:182",
+      "legalWeight": "mandatory"
+    },
+    {
+      "requirement": "① 사업주는 앉아서 조작하는 방식의 지게차를 운전하는 근로자에게 좌석 안전띠를 착용하도록 하여야 한다.",
+      "basisArticle": "art:기준규칙:183",
+      "paragraph": 1,
+      "legalWeight": "mandatory"
+    }
+  ],
+  "regulatedBy": [
+    "art:기준규칙:178",
+    "art:기준규칙:179",
+    "art:기준규칙:180",
+    "art:기준규칙:181",
+    "art:기준규칙:182",
+    "art:기준규칙:183"
+  ],
+  "_meta": {
+    "createdAt": "2026-12-08",
+    "note": "조치 문장은 법령·KOSHA Guide 원문 줄을 그대로 옮겼다(머리 문장과 호를 함께 쓸 때는 ' … ' 로 이음). threshold 는 그 문장 안의 기준값 구절. appliesToActivity·appliesTo 는 조문이 그 작업·공종을 가리키는 경우에만 적었고, 없으면 작업 종류와 무관하게 적용되는 조치다.",
+    "linkBasis": {
+      "regulatedBy": "source",
+      "appliesToActivity": "editorial",
+      "appliesTo": "editorial"
+    }
+  }
+}
