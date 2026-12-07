@@ -38,10 +38,10 @@ import { COMMON_RESPONSE_META } from "../config/constants.js";
 // Issue #5 lateral (2026-05-22) — KST 기준 작성일 fallback
 import { kstToday } from "../lib/datetime-kst.js";
 import { findSecondNamedWork, getWorkSteps, pickFocusSteps, stepNameHasWord, stepWordsOf, type ResolvedWorkSteps } from "../lib/work-steps.js";
-import { resolveWorkConditions, RULE_SCOPE } from "../lib/work-conditions.js";
+import { resolveWorkConditions, resolveConditionsByIri, RULE_SCOPE, type ResolvedCondition } from "../lib/work-conditions.js";
 import { applyInputMigrations, readInputMigrations } from "../lib/input-migrations.js";
 import { fieldDetailTable } from "../lib/field-detail.js";
-import { conditionRuleLine, CONTROL_GENERAL_NOTE, CONTROL_TABLE_HEADERS, CONTROL_TIER_LABELS, HAZARD_TABLE_HEADERS, HAZARDS_UNDECIDED_TEXT, hazardCategoryLabel, hazardSectionTitle, koshaGuideRows, legalExcerpt, META_TABLE_TITLE, numberedSections, sectionHeadingWithSource, resolveDraftFieldValue, serializeSafetyDocumentToDoclang, workConditionRows, type SafetyDocumentDoclangInput, type WorkConditionMeasures, type WorkStepTable } from "../lib/doclang-serializer.js";
+import { conditionRuleLine, mergeConditionMeasures, CONDITION_MEASURES_TITLE, CONTROL_GENERAL_NOTE, CONTROL_TABLE_HEADERS, CONTROL_TIER_LABELS, HAZARD_TABLE_HEADERS, HAZARDS_UNDECIDED_TEXT, hazardCategoryLabel, hazardSectionTitle, koshaGuideRows, legalExcerpt, META_TABLE_TITLE, numberedSections, sectionHeadingWithSource, resolveDraftFieldValue, serializeSafetyDocumentToDoclang, workConditionRows, type SafetyDocumentDoclangInput, type WorkConditionMeasures, type WorkStepTable } from "../lib/doclang-serializer.js";
 
 /** 작업 단계별 표에서 한 줄(단계·재해유형)에 적는 근거 수 */
 /** 서류에 싣는 별표 본문 상한 — 작업계획서의 별표 4 처럼 그 서류가 갖출 항목 목록이면 잘리지 않게 */
@@ -58,6 +58,10 @@ const RISK_RESULT_DOC = /risk_assessment|daily_tbm/;
 const RISK_RESULT_COLUMNS = ["위험성 수준 결정 결과", "개선대책 이행 결과"] as const;
 /** 작업 조건을 읽는 초안 칸 — 작업명과 함께 조건 이름(강풍·야간작업 등)을 찾는다 */
 const CONDITION_DRAFT_KEYS = ["workConditions", "conditions", "작업조건", "작업 조건", "weather", "날씨"];
+/** 작업계획서 작성 의무 조문(제38조) — 작업계획서 자체가 그 이행이라 서류에 이어진 조건의 조치 줄로는 싣지 않는다 */
+const PLAN_WRITING_DUTY_ARTICLE = "art:기준규칙:38";
+/** 장비 이름을 찾지 않는 초안 칸 — 현장·회사 이름에 든 낱말을 장비 이름으로 읽지 않는다 */
+const NAME_ONLY_DRAFT_KEYS = new Set(["documentNumber", "documentId", "siteName", "projectName", "companyName", "compileDate", "planDate", "compiler", "supervisor", "metadata"]);
 /** 그날 작업만 다루는 서류 — 작업명이 단계를 가리키면 그 단계만 싣는다 */
 const SINGLE_DAY_DOC = /^daily_tbm$/;
 
@@ -572,6 +576,8 @@ async function renderGeneric(
   workStepTable?: WorkStepTable,
   hazardsFromWork = false,
   hazardsUndecided = false,
+  // 서류에 이어진 작업 조건의 조치 — 작업명이 없어도 싣는다
+  documentConditions: WorkConditionMeasures[] = [],
 ): Promise<string> {
   const d = (input.draft ?? {}) as Record<string, any>;
   const sections = doc.sections && doc.sections.length > 0 ? doc.sections : buildSectionsFromRequiredFields(doc);
@@ -712,16 +718,17 @@ async function renderGeneric(
 
   // 작업 단계별 위험요인·근거 — 위의 위험 요소 표는 문서 종류에 묶인 것이라 작업이 무엇이든 같다.
   // 이 구획이 그 작업의 단계별 내용을 채운다 (초안에 작업명이 있고 작업을 다루는 문서일 때만).
-  if (workStepTable) {
-    if (workStepTable.conditions?.length) {
-      lines.push("## 작업 조건별 지켜야 할 조치");
+  const conditionMeasures = mergeConditionMeasures(documentConditions, workStepTable?.conditions);
+  if (conditionMeasures.length > 0) {
+    lines.push(`## ${CONDITION_MEASURES_TITLE}`);
+    lines.push("");
+    for (const c of conditionMeasures) {
+      lines.push(`### 작업 조건 — ${c.title}`);
+      for (const r of c.rules) lines.push(`- ${conditionRuleLine(r)}`);
       lines.push("");
-      for (const c of workStepTable.conditions) {
-        lines.push(`### 작업 조건 — ${c.title}`);
-        for (const r of c.rules) lines.push(`- ${conditionRuleLine(r)}`);
-        lines.push("");
-      }
     }
+  }
+  if (workStepTable) {
     lines.push(`## ${workStepTable.title}`);
     lines.push("");
     // 공종을 정하지 못하면 행이 없다 — 빈 표 대신 안내만 싣는다
@@ -736,28 +743,31 @@ async function renderGeneric(
     lines.push("");
   }
 
-  // 권장 안전대책 (ERIC-PP) — 위험요소와 직접 연관된 control만 우선 표시
-  lines.push(`## 권장 안전대책 (ERIC-PP 위계 — 그래프 추론)`);
-  lines.push(
-    `> **ERIC-PP 5계층** — 1. 제거 (Elimination) > 2. 대체 (Substitution) > 3. 공학적 (Engineering) > 4. 관리적 (Administrative) > 5. 보호구 (PPE). 위계가 높을수록 효과적이며, 가능한 한 상위 계층 통제부터 적용한다 (ISO 45001:2018 § 8.1.2).`,
-  );
-  lines.push("");
-  if (controls.length === 0) {
-    lines.push(`> (그래프 매핑된 Control 없음)`);
-  } else {
-    const { directlyMapped, direct, indirect, selected } = selectDisplayedControls(controls, directControlIris, hazards);
-    const labelMap = CONTROL_TIER_LABELS;
-
-    lines.push(`> 직접 매핑 ${direct.length}개 + 일반 ${indirect.length}개 중 위계별 선별 ${selected.length}개 표시`);
+  // 권장 안전대책 (ERIC-PP) — 위험요소와 직접 연관된 control만 우선 표시.
+  // 서류에 이어진 조건의 조치(근거 조문이 붙은 것)가 실리면 재해유형에서 끌어온 대책 이름 표는 싣지 않는다.
+  if (documentConditions.length === 0) {
+    lines.push(`## 권장 안전대책 (ERIC-PP 위계 — 그래프 추론)`);
+    lines.push(
+      `> **ERIC-PP 5계층** — 1. 제거 (Elimination) > 2. 대체 (Substitution) > 3. 공학적 (Engineering) > 4. 관리적 (Administrative) > 5. 보호구 (PPE). 위계가 높을수록 효과적이며, 가능한 한 상위 계층 통제부터 적용한다 (ISO 45001:2018 § 8.1.2).`,
+    );
     lines.push("");
-    lines.push(`| ${CONTROL_TABLE_HEADERS.join(" | ")} |`);
-    lines.push(`|---|---|:---:|`);
-    for (const c of selected) {
-      const note = directlyMapped.has(c.iri) ? "" : CONTROL_GENERAL_NOTE;
-      lines.push(`| ${labelMap[c.ericLevel] ?? c.ericLevel} | ${c.label} | ${note} |`);
+    if (controls.length === 0) {
+      lines.push(`> (그래프 매핑된 Control 없음)`);
+    } else {
+      const { directlyMapped, direct, indirect, selected } = selectDisplayedControls(controls, directControlIris, hazards);
+      const labelMap = CONTROL_TIER_LABELS;
+
+      lines.push(`> 직접 매핑 ${direct.length}개 + 일반 ${indirect.length}개 중 위계별 선별 ${selected.length}개 표시`);
+      lines.push("");
+      lines.push(`| ${CONTROL_TABLE_HEADERS.join(" | ")} |`);
+      lines.push(`|---|---|:---:|`);
+      for (const c of selected) {
+        const note = directlyMapped.has(c.iri) ? "" : CONTROL_GENERAL_NOTE;
+        lines.push(`| ${labelMap[c.ericLevel] ?? c.ericLevel} | ${c.label} | ${note} |`);
+      }
     }
+    lines.push("");
   }
-  lines.push("");
 
   // 적용 KOSHA Guide — 이 작업의 대책 근거로 인용한 지침을 먼저, 서류 종류에 연결된 지침을 뒤에
   const guideTable = koshaGuideRows(kosha, workStepTable?.guides);
@@ -843,6 +853,8 @@ interface DocumentRenderContext {
   hazardsFromWork?: boolean;
   /** 작업명은 있으나 공종을 정하지 못해 식별된 위험 요소를 비웠는가 */
   hazardsUndecided?: boolean;
+  /** 서류에 이어진 작업 조건의 조치 (없으면 빈 목록) */
+  documentConditions: WorkConditionMeasures[];
 }
 
 /**
@@ -861,15 +873,45 @@ async function workConditionMeasures(
     else if (Array.isArray(v)) texts.push(...v.filter((x): x is string => typeof x === "string" && x.trim().length > 0));
   }
   const { conditions } = await resolveWorkConditions(texts, { iri: work.iri, activity: work.activity });
+  return toConditionMeasures(conditions);
+}
+
+/** 조건의 조치를 서류에 싣는 꼴로 — 다른 작업에만 해당하는 조치는 빼고, 법령 조치를 권고보다 앞에 둔다 */
+function toConditionMeasures(conditions: ResolvedCondition[], skipBasisIri?: string): WorkConditionMeasures[] {
   return conditions
     .map((c) => ({
       title: c.title,
       rules: c.rules
-        .filter((r) => r.scope !== RULE_SCOPE.otherWork)
-        .map((r) => ({ requirement: r.requirement, basis: r.basis, ...(r.threshold ? { threshold: r.threshold } : {}), mandatory: r.legalWeight === "mandatory" }))
+        .filter((r) => r.scope !== RULE_SCOPE.otherWork && r.basisIri !== skipBasisIri)
+        .map((r) => ({ requirement: r.requirement, basis: r.basis, ...(r.threshold ? { threshold: r.threshold } : {}), mandatory: r.legalWeight === "mandatory", ...(r.basisHeading ? { heading: r.basisHeading } : {}) }))
         .sort((a, b) => Number(b.mandatory) - Number(a.mandatory)),
     }))
     .filter((c) => c.rules.length > 0);
+}
+
+/** 초안 입력의 글 값 — 현장·회사 이름 칸은 뺀다 (장비 이름을 찾는 데 쓴다) */
+function draftTexts(draft: Record<string, unknown>): string[] {
+  const texts: string[] = [];
+  const take = (v: unknown): void => {
+    if (typeof v === "string" && v.trim()) texts.push(v);
+    else if (Array.isArray(v)) v.forEach(take);
+    else if (v && typeof v === "object") Object.values(v).forEach(take);
+  };
+  for (const [key, v] of Object.entries(draft)) if (!NAME_ONLY_DRAFT_KEYS.has(key)) take(v);
+  return texts;
+}
+
+/**
+ * 서류에 이어진 작업 조건의 조치 — 그 서류가 다루는 작업에서 늘 지켜야 할 조치는 작업명이 없어도 싣고,
+ * 장비별 조건은 초안 입력에 그 장비 이름이 있을 때만 싣는다(쓰지 않는 장비의 조치를 서류에 넣지 않는다).
+ */
+async function documentConditionMeasures(doc: DocumentNode, draft: Record<string, unknown>): Promise<WorkConditionMeasures[]> {
+  const always = doc.usesCondition ?? [];
+  const whenNamed = doc.usesConditionWhenNamed ?? [];
+  if (always.length + whenNamed.length === 0) return [];
+  const named = whenNamed.length > 0 ? (await resolveWorkConditions(draftTexts(draft))).conditions.map((c) => c.condition) : [];
+  const conditions = await resolveConditionsByIri([...always, ...whenNamed.filter((iri) => named.includes(iri))]);
+  return toConditionMeasures(conditions, PLAN_WRITING_DUTY_ARTICLE);
 }
 
 /** 대책·조건 조치의 근거 글에서 인용한 KOSHA Guide — 인용 순서대로 한 번씩 */
@@ -1050,6 +1092,7 @@ async function renderMarkdownOutput(context: DocumentRenderContext): Promise<str
     context.workStepTable,
     context.hazardsFromWork,
     context.hazardsUndecided,
+    context.documentConditions,
   );
   return (
     renderUsabilityHeader(context.missingRequiredCount, context.otherErrorCount) +
@@ -1084,6 +1127,7 @@ function renderDoclangOutput(context: DocumentRenderContext, canonical = false):
     hazardFallbackSuppressed: context.hazardFallbackSuppressed,
     documentCategory: context.documentCategory,
     workStepTable: context.workStepTable,
+    documentConditions: context.documentConditions,
     missingRequiredCount: context.missingRequiredCount,
     statusText,
     safetyDisclaimer: SAFETY_DISCLAIMER,
@@ -1239,6 +1283,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   const workHazards = workStepTable?.hazardIris?.length ? await loadHazards([], workStepTable.hazardIris, false) : [];
   // 작업명이 있는데 공종을 정하지 못했으면(단계표 행 없음) 서류 종류의 예시 위험을 이 작업의 위험처럼 싣지 않는다
   const hazardsUndecided = !!workStepTable && workStepTable.rows.length === 0;
+  const documentConditions = await documentConditionMeasures(doc, (input.draft ?? {}) as Record<string, unknown>);
   const renderContext: DocumentRenderContext = {
     doc,
     input,
@@ -1255,6 +1300,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     missingRequiredCount,
     otherErrorCount,
     workStepTable,
+    documentConditions,
   };
   const markdownBody = await DOCUMENT_RENDERERS.md(renderContext);
   let hwpxFile: HwpxExportResult | undefined;
