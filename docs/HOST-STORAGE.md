@@ -88,7 +88,7 @@ const { ok, result, files: outFiles, writes } = await engine.call("register_safe
 - **현장 칸**: 현장을 고정한 실행에서 비어 있으면 그 현장으로 채우고, 다르면 거절하는 입력 칸
 
 <!-- HOST-TOOLS:START -->
-등록 도구 93개 — 저장 없음 56 · 읽기 16 · 쓰기 17 · 단독 사용 전용 4 / 외부 통신 14 · 파일을 냄 5 · 사람 몫 6
+등록 도구 94개 — 저장 없음 57 · 읽기 16 · 쓰기 17 · 단독 사용 전용 4 / 외부 통신 14 · 파일을 냄 5 · 사람 몫 6
 
 | 도구 | 저장 | 통신 | 파일 | 사람 몫 | 현장 칸 |
 |---|---|---|---|---|---|
@@ -120,6 +120,7 @@ const { ok, result, files: outFiles, writes } = await engine.call("register_safe
 | `get_risk_assessment_schema` | 없음 |  |  |  |  |
 | `get_work_plan_schema` | 없음 |  |  |  |  |
 | `find_work_plan_targets` | 없음 |  |  |  |  |
+| `find_construction_start_duties` | 없음 |  |  |  |  |
 | `get_tbm_schema` | 없음 |  |  |  |  |
 | `get_ops_schema` | 없음 |  |  |  |  |
 | `get_work_permit_schema` | 없음 |  |  |  |  |

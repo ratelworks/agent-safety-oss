@@ -1,5 +1,5 @@
 {
- "toolCount": 93,
+ "toolCount": 94,
  "toolNames": [
   "search_accident_cases",
   "get_accident_case_attachments",
@@ -29,6 +29,7 @@
   "get_risk_assessment_schema",
   "get_work_plan_schema",
   "find_work_plan_targets",
+  "find_construction_start_duties",
   "get_tbm_schema",
   "get_ops_schema",
   "get_work_permit_schema",
@@ -867,6 +868,138 @@
    "required": [
     "equipment"
    ]
+  },
+  "find_construction_start_duties": {
+   "type": "object",
+   "properties": {
+    "position": {
+     "type": "enum",
+     "optional": true,
+     "description": "prime: 발주자에게서 직접 도급받은 공사 · sub: 하도급(관계수급인) 공사",
+     "enumValues": [
+      "prime",
+      "sub"
+     ]
+    },
+    "amount": {
+     "type": "number",
+     "optional": true,
+     "description": "공사금액(원). 넣은 값 그대로 기준과 견준다 — 부가가치세·발주자가 준 재료를 어떻게 셈하는지는 이 도구가 정하지 않는다"
+    },
+    "civil": {
+     "type": "boolean",
+     "optional": true,
+     "description": "토목공사업에 속하는 공사인지. 120억원·150억원 기준을 가를 때만 쓴다"
+    },
+    "startDate": {
+     "type": "string",
+     "optional": true,
+     "description": "착공일 YYYY-MM-DD. 넣으면 기한 날짜를 낸다"
+    },
+    "endDate": {
+     "type": "string",
+     "optional": true,
+     "description": "준공 예정일 YYYY-MM-DD. 공사기간 1개월 미만(기술지도 제외)을 가릴 때 쓴다"
+    },
+    "buildingPermit": {
+     "type": "boolean",
+     "optional": true,
+     "description": "건축법 제11조의 건축허가 대상 공사인지"
+    },
+    "heightM": {
+     "type": "number",
+     "optional": true,
+     "description": "건축물·인공구조물의 지상높이(m). 없으면 0"
+    },
+    "floorAreaM2": {
+     "type": "number",
+     "optional": true,
+     "description": "연면적(㎡). 건축물이 없으면 0"
+    },
+    "floors": {
+     "type": "number",
+     "optional": true,
+     "description": "건축물의 층수. 건축물이 없으면 0"
+    },
+    "excavationDepthM": {
+     "type": "number",
+     "optional": true,
+     "description": "굴착 깊이(m). 굴착이 없으면 0. 안전관리계획에서는 집수정·엘리베이터 피트·정화조 굴착 부분을 빼고 센다"
+    },
+    "facilityUse": {
+     "type": "enum",
+     "optional": true,
+     "description": "시설·건축물의 용도. culture_assembly(문화 및 집회시설 — 전시장·동물원·식물원 제외) / sales(판매시설) / transport(운수시설 — 고속철도 역사·집배송시설 제외) / religious(종교시설) / general_hospital(종합병원) / tourist_lodging(관광숙박시설) / underground_mall(지하도상가) / cold_storage(냉동·냉장 창고시설) / apartment(공동주택) / neighborhood(제1종·제2종 근린생활시설) / factory(공장) / warehouse(창고) / other(그 밖)",
+     "enumValues": [
+      "culture_assembly",
+      "sales",
+      "transport",
+      "religious",
+      "general_hospital",
+      "tourist_lodging",
+      "underground_mall",
+      "cold_storage",
+      "apartment",
+      "neighborhood",
+      "factory",
+      "warehouse",
+      "other"
+     ]
+    },
+    "specialStructures": {
+     "type": "array",
+     "optional": true,
+     "description": "공사에 들어 있는 것만 고른다. bridge(다리) / tunnel(터널) / dam(다목적댐·발전용댐, 저수용량 2천만톤 이상의 용수 전용 댐·지방상수도 전용 댐). 없으면 빈 배열",
+     "itemsType": "enum"
+    },
+    "bridgeSpanM": {
+     "type": "number",
+     "optional": true,
+     "description": "다리의 최대 지간길이(m) — 기둥과 기둥의 중심 사이 거리"
+    },
+    "industrialComplex": {
+     "type": "boolean",
+     "optional": true,
+     "description": "산업단지 안의 공장 건축인지"
+    },
+    "facilityClass12": {
+     "type": "boolean",
+     "optional": true,
+     "description": "「시설물의 안전 및 유지관리에 관한 특별법」 의 1종·2종 시설물 건설공사인지(유지관리 공사 제외). 모르면 주지 않는다"
+    },
+    "blastingNearby": {
+     "type": "boolean",
+     "optional": true,
+     "description": "폭발물을 쓰고, 20m 안에 시설물이 있거나 100m 안에 사육하는 가축이 있어 영향을 받을 것이 예상되는지. 모르면 주지 않는다"
+    },
+    "remodelOrDemolition10": {
+     "type": "boolean",
+     "optional": true,
+     "description": "10층 이상 건축물의 리모델링·해체공사이거나 수직증축형 리모델링인지. 모르면 주지 않는다"
+    },
+    "planMachines": {
+     "type": "array",
+     "optional": true,
+     "description": "쓰는 건설기계 가운데 해당하는 것만. boring10(천공기 — 높이 10m 이상) / pile_driver(항타 및 항발기) / tower_crane(타워크레인). 없으면 빈 배열, 모르면 주지 않는다",
+     "itemsType": "enum"
+    },
+    "listedTemporaryStructures": {
+     "type": "boolean",
+     "optional": true,
+     "description": "구조적 안전성을 확인받아야 하는 가설구조물(높이 31m 이상 비계, 브라켓 비계, 작업발판 일체형 거푸집, 높이 5m 이상 거푸집·동바리, 터널 지보공, 높이 2m 이상 흙막이 지보공, 동력으로 움직이는 가설구조물 등)을 쓰는지. 모르면 주지 않는다"
+    },
+    "island": {
+     "type": "boolean",
+     "optional": true,
+     "description": "육지와 연결되지 않은 섬 지역(제주특별자치도 제외)의 공사인지"
+    },
+    "dedicatedSafetyManager": {
+     "type": "boolean",
+     "optional": true,
+     "description": "안전관리자 자격을 가진 사람을 선임해 그 업무만 전담하게 하는 공사인지"
+    }
+   },
+   "required": []
   },
   "get_tbm_schema": {
    "type": "object",
@@ -3388,6 +3521,138 @@
    "required": [
     "equipment"
    ]
+  },
+  "find_construction_start_duties": {
+   "type": "object",
+   "properties": {
+    "position": {
+     "type": "enum",
+     "optional": true,
+     "description": "prime: 발주자에게서 직접 도급받은 공사 · sub: 하도급(관계수급인) 공사",
+     "enumValues": [
+      "prime",
+      "sub"
+     ]
+    },
+    "amount": {
+     "type": "number",
+     "optional": true,
+     "description": "공사금액(원). 넣은 값 그대로 기준과 견준다 — 부가가치세·발주자가 준 재료를 어떻게 셈하는지는 이 도구가 정하지 않는다"
+    },
+    "civil": {
+     "type": "boolean",
+     "optional": true,
+     "description": "토목공사업에 속하는 공사인지. 120억원·150억원 기준을 가를 때만 쓴다"
+    },
+    "startDate": {
+     "type": "string",
+     "optional": true,
+     "description": "착공일 YYYY-MM-DD. 넣으면 기한 날짜를 낸다"
+    },
+    "endDate": {
+     "type": "string",
+     "optional": true,
+     "description": "준공 예정일 YYYY-MM-DD. 공사기간 1개월 미만(기술지도 제외)을 가릴 때 쓴다"
+    },
+    "buildingPermit": {
+     "type": "boolean",
+     "optional": true,
+     "description": "건축법 제11조의 건축허가 대상 공사인지"
+    },
+    "heightM": {
+     "type": "number",
+     "optional": true,
+     "description": "건축물·인공구조물의 지상높이(m). 없으면 0"
+    },
+    "floorAreaM2": {
+     "type": "number",
+     "optional": true,
+     "description": "연면적(㎡). 건축물이 없으면 0"
+    },
+    "floors": {
+     "type": "number",
+     "optional": true,
+     "description": "건축물의 층수. 건축물이 없으면 0"
+    },
+    "excavationDepthM": {
+     "type": "number",
+     "optional": true,
+     "description": "굴착 깊이(m). 굴착이 없으면 0. 안전관리계획에서는 집수정·엘리베이터 피트·정화조 굴착 부분을 빼고 센다"
+    },
+    "facilityUse": {
+     "type": "enum",
+     "optional": true,
+     "description": "시설·건축물의 용도. culture_assembly(문화 및 집회시설 — 전시장·동물원·식물원 제외) / sales(판매시설) / transport(운수시설 — 고속철도 역사·집배송시설 제외) / religious(종교시설) / general_hospital(종합병원) / tourist_lodging(관광숙박시설) / underground_mall(지하도상가) / cold_storage(냉동·냉장 창고시설) / apartment(공동주택) / neighborhood(제1종·제2종 근린생활시설) / factory(공장) / warehouse(창고) / other(그 밖)",
+     "enumValues": [
+      "culture_assembly",
+      "sales",
+      "transport",
+      "religious",
+      "general_hospital",
+      "tourist_lodging",
+      "underground_mall",
+      "cold_storage",
+      "apartment",
+      "neighborhood",
+      "factory",
+      "warehouse",
+      "other"
+     ]
+    },
+    "specialStructures": {
+     "type": "array",
+     "optional": true,
+     "description": "공사에 들어 있는 것만 고른다. bridge(다리) / tunnel(터널) / dam(다목적댐·발전용댐, 저수용량 2천만톤 이상의 용수 전용 댐·지방상수도 전용 댐). 없으면 빈 배열",
+     "itemsType": "enum"
+    },
+    "bridgeSpanM": {
+     "type": "number",
+     "optional": true,
+     "description": "다리의 최대 지간길이(m) — 기둥과 기둥의 중심 사이 거리"
+    },
+    "industrialComplex": {
+     "type": "boolean",
+     "optional": true,
+     "description": "산업단지 안의 공장 건축인지"
+    },
+    "facilityClass12": {
+     "type": "boolean",
+     "optional": true,
+     "description": "「시설물의 안전 및 유지관리에 관한 특별법」 의 1종·2종 시설물 건설공사인지(유지관리 공사 제외). 모르면 주지 않는다"
+    },
+    "blastingNearby": {
+     "type": "boolean",
+     "optional": true,
+     "description": "폭발물을 쓰고, 20m 안에 시설물이 있거나 100m 안에 사육하는 가축이 있어 영향을 받을 것이 예상되는지. 모르면 주지 않는다"
+    },
+    "remodelOrDemolition10": {
+     "type": "boolean",
+     "optional": true,
+     "description": "10층 이상 건축물의 리모델링·해체공사이거나 수직증축형 리모델링인지. 모르면 주지 않는다"
+    },
+    "planMachines": {
+     "type": "array",
+     "optional": true,
+     "description": "쓰는 건설기계 가운데 해당하는 것만. boring10(천공기 — 높이 10m 이상) / pile_driver(항타 및 항발기) / tower_crane(타워크레인). 없으면 빈 배열, 모르면 주지 않는다",
+     "itemsType": "enum"
+    },
+    "listedTemporaryStructures": {
+     "type": "boolean",
+     "optional": true,
+     "description": "구조적 안전성을 확인받아야 하는 가설구조물(높이 31m 이상 비계, 브라켓 비계, 작업발판 일체형 거푸집, 높이 5m 이상 거푸집·동바리, 터널 지보공, 높이 2m 이상 흙막이 지보공, 동력으로 움직이는 가설구조물 등)을 쓰는지. 모르면 주지 않는다"
+    },
+    "island": {
+     "type": "boolean",
+     "optional": true,
+     "description": "육지와 연결되지 않은 섬 지역(제주특별자치도 제외)의 공사인지"
+    },
+    "dedicatedSafetyManager": {
+     "type": "boolean",
+     "optional": true,
+     "description": "안전관리자 자격을 가진 사람을 선임해 그 업무만 전담하게 하는 공사인지"
+    }
+   },
+   "required": []
   },
   "get_tbm_schema": {
    "type": "object",
@@ -6606,6 +6871,299 @@
    "fieldReq:equipment:objItems\t-equipment.0",
    "field:equipment:notArr\t-equipment",
    "fieldReq:equipment:notArr\t-equipment"
+  ],
+  "find_construction_start_duties": [
+   "undefined\t-",
+   "null\t-",
+   "array\t-",
+   "string\t-",
+   "empty\t+44136fa355b3678a",
+   "requiredOnly\t+44136fa355b3678a",
+   "all\t-endDate,startDate",
+   "unknownKey\t-endDate,startDate",
+   "aliasTopic\t+44136fa355b3678a",
+   "field:position:null\t-endDate,position,startDate",
+   "fieldReq:position:null\t-position",
+   "field:position:enum:prime\t-endDate,startDate",
+   "fieldReq:position:enum:prime\t+fddecc378410d299",
+   "field:position:enum:sub\t-endDate,startDate",
+   "fieldReq:position:enum:sub\t+bfb1073aadebf597",
+   "field:position:enumBad\t-endDate,position,startDate",
+   "fieldReq:position:enumBad\t-position",
+   "field:position:num\t-endDate,position,startDate",
+   "fieldReq:position:num\t-position",
+   "field:amount:null\t-amount,endDate,startDate",
+   "fieldReq:amount:null\t-amount",
+   "field:amount:neg\t-amount,endDate,startDate",
+   "fieldReq:amount:neg\t-amount",
+   "field:amount:zero\t-endDate,startDate",
+   "fieldReq:amount:zero\t+e6a312b1d452aa70",
+   "field:amount:frac\t-amount,endDate,startDate",
+   "fieldReq:amount:frac\t-amount",
+   "field:amount:huge\t-endDate,startDate",
+   "fieldReq:amount:huge\t+bb6febe3d50739ae",
+   "field:amount:numstr\t-amount,endDate,startDate",
+   "fieldReq:amount:numstr\t-amount",
+   "field:amount:str\t-amount,endDate,startDate",
+   "fieldReq:amount:str\t-amount",
+   "field:civil:null\t-civil,endDate,startDate",
+   "fieldReq:civil:null\t-civil",
+   "field:civil:false\t-endDate,startDate",
+   "fieldReq:civil:false\t+bf8298d707fcb048",
+   "field:civil:strTrue\t-civil,endDate,startDate",
+   "fieldReq:civil:strTrue\t-civil",
+   "field:civil:strNo\t-civil,endDate,startDate",
+   "fieldReq:civil:strNo\t-civil",
+   "field:civil:strBad\t-civil,endDate,startDate",
+   "fieldReq:civil:strBad\t-civil",
+   "field:civil:num\t-civil,endDate,startDate",
+   "fieldReq:civil:num\t-civil",
+   "field:startDate:null\t-endDate,startDate",
+   "fieldReq:startDate:null\t-startDate",
+   "field:startDate:empty\t-endDate,startDate",
+   "fieldReq:startDate:empty\t-startDate",
+   "field:startDate:number\t-endDate,startDate",
+   "fieldReq:startDate:number\t-startDate",
+   "field:startDate:long\t-endDate,startDate",
+   "fieldReq:startDate:long\t-startDate",
+   "field:startDate:date\t-endDate",
+   "fieldReq:startDate:date\t+e2329601a5999d31",
+   "field:startDate:array\t-endDate,startDate",
+   "fieldReq:startDate:array\t-startDate",
+   "field:endDate:null\t-endDate,startDate",
+   "fieldReq:endDate:null\t-endDate",
+   "field:endDate:empty\t-endDate,startDate",
+   "fieldReq:endDate:empty\t-endDate",
+   "field:endDate:number\t-endDate,startDate",
+   "fieldReq:endDate:number\t-endDate",
+   "field:endDate:long\t-endDate,startDate",
+   "fieldReq:endDate:long\t-endDate",
+   "field:endDate:date\t-startDate",
+   "fieldReq:endDate:date\t+b119809f25f612e6",
+   "field:endDate:array\t-endDate,startDate",
+   "fieldReq:endDate:array\t-endDate",
+   "field:buildingPermit:null\t-buildingPermit,endDate,startDate",
+   "fieldReq:buildingPermit:null\t-buildingPermit",
+   "field:buildingPermit:false\t-endDate,startDate",
+   "fieldReq:buildingPermit:false\t+ec5ff2520a7367f7",
+   "field:buildingPermit:strTrue\t-buildingPermit,endDate,startDate",
+   "fieldReq:buildingPermit:strTrue\t-buildingPermit",
+   "field:buildingPermit:strNo\t-buildingPermit,endDate,startDate",
+   "fieldReq:buildingPermit:strNo\t-buildingPermit",
+   "field:buildingPermit:strBad\t-buildingPermit,endDate,startDate",
+   "fieldReq:buildingPermit:strBad\t-buildingPermit",
+   "field:buildingPermit:num\t-buildingPermit,endDate,startDate",
+   "fieldReq:buildingPermit:num\t-buildingPermit",
+   "field:heightM:null\t-endDate,heightM,startDate",
+   "fieldReq:heightM:null\t-heightM",
+   "field:heightM:neg\t-endDate,heightM,startDate",
+   "fieldReq:heightM:neg\t-heightM",
+   "field:heightM:zero\t-endDate,startDate",
+   "fieldReq:heightM:zero\t+bcf03143e567b97b",
+   "field:heightM:frac\t-endDate,startDate",
+   "fieldReq:heightM:frac\t+aabd760c3db8bb5b",
+   "field:heightM:huge\t-endDate,heightM,startDate",
+   "fieldReq:heightM:huge\t-heightM",
+   "field:heightM:numstr\t-endDate,heightM,startDate",
+   "fieldReq:heightM:numstr\t-heightM",
+   "field:heightM:str\t-endDate,heightM,startDate",
+   "fieldReq:heightM:str\t-heightM",
+   "field:floorAreaM2:null\t-endDate,floorAreaM2,startDate",
+   "fieldReq:floorAreaM2:null\t-floorAreaM2",
+   "field:floorAreaM2:neg\t-endDate,floorAreaM2,startDate",
+   "fieldReq:floorAreaM2:neg\t-floorAreaM2",
+   "field:floorAreaM2:zero\t-endDate,startDate",
+   "fieldReq:floorAreaM2:zero\t+f3ae58895afa0c61",
+   "field:floorAreaM2:frac\t-endDate,startDate",
+   "fieldReq:floorAreaM2:frac\t+611ca6622b1ac7e3",
+   "field:floorAreaM2:huge\t-endDate,floorAreaM2,startDate",
+   "fieldReq:floorAreaM2:huge\t-floorAreaM2",
+   "field:floorAreaM2:numstr\t-endDate,floorAreaM2,startDate",
+   "fieldReq:floorAreaM2:numstr\t-floorAreaM2",
+   "field:floorAreaM2:str\t-endDate,floorAreaM2,startDate",
+   "fieldReq:floorAreaM2:str\t-floorAreaM2",
+   "field:floors:null\t-endDate,floors,startDate",
+   "fieldReq:floors:null\t-floors",
+   "field:floors:neg\t-endDate,floors,startDate",
+   "fieldReq:floors:neg\t-floors",
+   "field:floors:zero\t-endDate,startDate",
+   "fieldReq:floors:zero\t+170222906b7ca1ab",
+   "field:floors:frac\t-endDate,floors,startDate",
+   "fieldReq:floors:frac\t-floors",
+   "field:floors:huge\t-endDate,floors,startDate",
+   "fieldReq:floors:huge\t-floors",
+   "field:floors:numstr\t-endDate,floors,startDate",
+   "fieldReq:floors:numstr\t-floors",
+   "field:floors:str\t-endDate,floors,startDate",
+   "fieldReq:floors:str\t-floors",
+   "field:excavationDepthM:null\t-endDate,excavationDepthM,startDate",
+   "fieldReq:excavationDepthM:null\t-excavationDepthM",
+   "field:excavationDepthM:neg\t-endDate,excavationDepthM,startDate",
+   "fieldReq:excavationDepthM:neg\t-excavationDepthM",
+   "field:excavationDepthM:zero\t-endDate,startDate",
+   "fieldReq:excavationDepthM:zero\t+6c3d35f946a9e87b",
+   "field:excavationDepthM:frac\t-endDate,startDate",
+   "fieldReq:excavationDepthM:frac\t+05bb75e175ed43cd",
+   "field:excavationDepthM:huge\t-endDate,excavationDepthM,startDate",
+   "fieldReq:excavationDepthM:huge\t-excavationDepthM",
+   "field:excavationDepthM:numstr\t-endDate,excavationDepthM,startDate",
+   "fieldReq:excavationDepthM:numstr\t-excavationDepthM",
+   "field:excavationDepthM:str\t-endDate,excavationDepthM,startDate",
+   "fieldReq:excavationDepthM:str\t-excavationDepthM",
+   "field:facilityUse:null\t-endDate,facilityUse,startDate",
+   "fieldReq:facilityUse:null\t-facilityUse",
+   "field:facilityUse:enum:culture_assembly\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:culture_assembly\t+5e4c3bad9d507475",
+   "field:facilityUse:enum:sales\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:sales\t+6cd80e930c43ba32",
+   "field:facilityUse:enum:transport\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:transport\t+43eb8770c8fc87ae",
+   "field:facilityUse:enum:religious\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:religious\t+c4370fb57bb25126",
+   "field:facilityUse:enum:general_hospital\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:general_hospital\t+33b4ec3338cf9c1b",
+   "field:facilityUse:enum:tourist_lodging\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:tourist_lodging\t+4965c93787159781",
+   "field:facilityUse:enum:underground_mall\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:underground_mall\t+e0ea8185a85f59af",
+   "field:facilityUse:enum:cold_storage\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:cold_storage\t+d0c2f4c0a64b8794",
+   "field:facilityUse:enum:apartment\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:apartment\t+142bc49140d3e5e9",
+   "field:facilityUse:enum:neighborhood\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:neighborhood\t+887e8369291cdf71",
+   "field:facilityUse:enum:factory\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:factory\t+b0fd1465e2a1e86a",
+   "field:facilityUse:enum:warehouse\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:warehouse\t+a78b7a47eefe24f9",
+   "field:facilityUse:enum:other\t-endDate,startDate",
+   "fieldReq:facilityUse:enum:other\t+1a03fc18c30c7651",
+   "field:facilityUse:enumBad\t-endDate,facilityUse,startDate",
+   "fieldReq:facilityUse:enumBad\t-facilityUse",
+   "field:facilityUse:num\t-endDate,facilityUse,startDate",
+   "fieldReq:facilityUse:num\t-facilityUse",
+   "field:specialStructures:null\t-endDate,specialStructures,startDate",
+   "fieldReq:specialStructures:null\t-specialStructures",
+   "field:specialStructures:emptyArr\t-endDate,startDate",
+   "fieldReq:specialStructures:emptyArr\t+64c52d256abc87d3",
+   "field:specialStructures:strItems\t-endDate,specialStructures.0,specialStructures.1,startDate",
+   "fieldReq:specialStructures:strItems\t-specialStructures.0,specialStructures.1",
+   "field:specialStructures:numItems\t-endDate,specialStructures.0,specialStructures.1,startDate",
+   "fieldReq:specialStructures:numItems\t-specialStructures.0,specialStructures.1",
+   "field:specialStructures:objItems\t-endDate,specialStructures.0,startDate",
+   "fieldReq:specialStructures:objItems\t-specialStructures.0",
+   "field:specialStructures:notArr\t-endDate,specialStructures,startDate",
+   "fieldReq:specialStructures:notArr\t-specialStructures",
+   "field:bridgeSpanM:null\t-bridgeSpanM,endDate,startDate",
+   "fieldReq:bridgeSpanM:null\t-bridgeSpanM",
+   "field:bridgeSpanM:neg\t-bridgeSpanM,endDate,startDate",
+   "fieldReq:bridgeSpanM:neg\t-bridgeSpanM",
+   "field:bridgeSpanM:zero\t-endDate,startDate",
+   "fieldReq:bridgeSpanM:zero\t+55830e599c1f7943",
+   "field:bridgeSpanM:frac\t-endDate,startDate",
+   "fieldReq:bridgeSpanM:frac\t+87b22dc4e6b6fecd",
+   "field:bridgeSpanM:huge\t-bridgeSpanM,endDate,startDate",
+   "fieldReq:bridgeSpanM:huge\t-bridgeSpanM",
+   "field:bridgeSpanM:numstr\t-bridgeSpanM,endDate,startDate",
+   "fieldReq:bridgeSpanM:numstr\t-bridgeSpanM",
+   "field:bridgeSpanM:str\t-bridgeSpanM,endDate,startDate",
+   "fieldReq:bridgeSpanM:str\t-bridgeSpanM",
+   "field:industrialComplex:null\t-endDate,industrialComplex,startDate",
+   "fieldReq:industrialComplex:null\t-industrialComplex",
+   "field:industrialComplex:false\t-endDate,startDate",
+   "fieldReq:industrialComplex:false\t+76837c51ea36bc48",
+   "field:industrialComplex:strTrue\t-endDate,industrialComplex,startDate",
+   "fieldReq:industrialComplex:strTrue\t-industrialComplex",
+   "field:industrialComplex:strNo\t-endDate,industrialComplex,startDate",
+   "fieldReq:industrialComplex:strNo\t-industrialComplex",
+   "field:industrialComplex:strBad\t-endDate,industrialComplex,startDate",
+   "fieldReq:industrialComplex:strBad\t-industrialComplex",
+   "field:industrialComplex:num\t-endDate,industrialComplex,startDate",
+   "fieldReq:industrialComplex:num\t-industrialComplex",
+   "field:facilityClass12:null\t-endDate,facilityClass12,startDate",
+   "fieldReq:facilityClass12:null\t-facilityClass12",
+   "field:facilityClass12:false\t-endDate,startDate",
+   "fieldReq:facilityClass12:false\t+88661b2401ba699b",
+   "field:facilityClass12:strTrue\t-endDate,facilityClass12,startDate",
+   "fieldReq:facilityClass12:strTrue\t-facilityClass12",
+   "field:facilityClass12:strNo\t-endDate,facilityClass12,startDate",
+   "fieldReq:facilityClass12:strNo\t-facilityClass12",
+   "field:facilityClass12:strBad\t-endDate,facilityClass12,startDate",
+   "fieldReq:facilityClass12:strBad\t-facilityClass12",
+   "field:facilityClass12:num\t-endDate,facilityClass12,startDate",
+   "fieldReq:facilityClass12:num\t-facilityClass12",
+   "field:blastingNearby:null\t-blastingNearby,endDate,startDate",
+   "fieldReq:blastingNearby:null\t-blastingNearby",
+   "field:blastingNearby:false\t-endDate,startDate",
+   "fieldReq:blastingNearby:false\t+7e7da4f17208de80",
+   "field:blastingNearby:strTrue\t-blastingNearby,endDate,startDate",
+   "fieldReq:blastingNearby:strTrue\t-blastingNearby",
+   "field:blastingNearby:strNo\t-blastingNearby,endDate,startDate",
+   "fieldReq:blastingNearby:strNo\t-blastingNearby",
+   "field:blastingNearby:strBad\t-blastingNearby,endDate,startDate",
+   "fieldReq:blastingNearby:strBad\t-blastingNearby",
+   "field:blastingNearby:num\t-blastingNearby,endDate,startDate",
+   "fieldReq:blastingNearby:num\t-blastingNearby",
+   "field:remodelOrDemolition10:null\t-endDate,remodelOrDemolition10,startDate",
+   "fieldReq:remodelOrDemolition10:null\t-remodelOrDemolition10",
+   "field:remodelOrDemolition10:false\t-endDate,startDate",
+   "fieldReq:remodelOrDemolition10:false\t+11405d0c0b0729b1",
+   "field:remodelOrDemolition10:strTrue\t-endDate,remodelOrDemolition10,startDate",
+   "fieldReq:remodelOrDemolition10:strTrue\t-remodelOrDemolition10",
+   "field:remodelOrDemolition10:strNo\t-endDate,remodelOrDemolition10,startDate",
+   "fieldReq:remodelOrDemolition10:strNo\t-remodelOrDemolition10",
+   "field:remodelOrDemolition10:strBad\t-endDate,remodelOrDemolition10,startDate",
+   "fieldReq:remodelOrDemolition10:strBad\t-remodelOrDemolition10",
+   "field:remodelOrDemolition10:num\t-endDate,remodelOrDemolition10,startDate",
+   "fieldReq:remodelOrDemolition10:num\t-remodelOrDemolition10",
+   "field:planMachines:null\t-endDate,planMachines,startDate",
+   "fieldReq:planMachines:null\t-planMachines",
+   "field:planMachines:emptyArr\t-endDate,startDate",
+   "fieldReq:planMachines:emptyArr\t+eb1e0521a4800f1e",
+   "field:planMachines:strItems\t-endDate,planMachines.0,planMachines.1,startDate",
+   "fieldReq:planMachines:strItems\t-planMachines.0,planMachines.1",
+   "field:planMachines:numItems\t-endDate,planMachines.0,planMachines.1,startDate",
+   "fieldReq:planMachines:numItems\t-planMachines.0,planMachines.1",
+   "field:planMachines:objItems\t-endDate,planMachines.0,startDate",
+   "fieldReq:planMachines:objItems\t-planMachines.0",
+   "field:planMachines:notArr\t-endDate,planMachines,startDate",
+   "fieldReq:planMachines:notArr\t-planMachines",
+   "field:listedTemporaryStructures:null\t-endDate,listedTemporaryStructures,startDate",
+   "fieldReq:listedTemporaryStructures:null\t-listedTemporaryStructures",
+   "field:listedTemporaryStructures:false\t-endDate,startDate",
+   "fieldReq:listedTemporaryStructures:false\t+c6fc73765b3acfdf",
+   "field:listedTemporaryStructures:strTrue\t-endDate,listedTemporaryStructures,startDate",
+   "fieldReq:listedTemporaryStructures:strTrue\t-listedTemporaryStructures",
+   "field:listedTemporaryStructures:strNo\t-endDate,listedTemporaryStructures,startDate",
+   "fieldReq:listedTemporaryStructures:strNo\t-listedTemporaryStructures",
+   "field:listedTemporaryStructures:strBad\t-endDate,listedTemporaryStructures,startDate",
+   "fieldReq:listedTemporaryStructures:strBad\t-listedTemporaryStructures",
+   "field:listedTemporaryStructures:num\t-endDate,listedTemporaryStructures,startDate",
+   "fieldReq:listedTemporaryStructures:num\t-listedTemporaryStructures",
+   "field:island:null\t-endDate,island,startDate",
+   "fieldReq:island:null\t-island",
+   "field:island:false\t-endDate,startDate",
+   "fieldReq:island:false\t+0152b1b24193887c",
+   "field:island:strTrue\t-endDate,island,startDate",
+   "fieldReq:island:strTrue\t-island",
+   "field:island:strNo\t-endDate,island,startDate",
+   "fieldReq:island:strNo\t-island",
+   "field:island:strBad\t-endDate,island,startDate",
+   "fieldReq:island:strBad\t-island",
+   "field:island:num\t-endDate,island,startDate",
+   "fieldReq:island:num\t-island",
+   "field:dedicatedSafetyManager:null\t-dedicatedSafetyManager,endDate,startDate",
+   "fieldReq:dedicatedSafetyManager:null\t-dedicatedSafetyManager",
+   "field:dedicatedSafetyManager:false\t-endDate,startDate",
+   "fieldReq:dedicatedSafetyManager:false\t+209ad5bf4d6a7fab",
+   "field:dedicatedSafetyManager:strTrue\t-dedicatedSafetyManager,endDate,startDate",
+   "fieldReq:dedicatedSafetyManager:strTrue\t-dedicatedSafetyManager",
+   "field:dedicatedSafetyManager:strNo\t-dedicatedSafetyManager,endDate,startDate",
+   "fieldReq:dedicatedSafetyManager:strNo\t-dedicatedSafetyManager",
+   "field:dedicatedSafetyManager:strBad\t-dedicatedSafetyManager,endDate,startDate",
+   "fieldReq:dedicatedSafetyManager:strBad\t-dedicatedSafetyManager",
+   "field:dedicatedSafetyManager:num\t-dedicatedSafetyManager,endDate,startDate",
+   "fieldReq:dedicatedSafetyManager:num\t-dedicatedSafetyManager"
   ],
   "get_tbm_schema": [
    "undefined\t-",

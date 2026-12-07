@@ -90,7 +90,7 @@ const DOC_SEARCH_KEYWORDS: Record<string, string[]> = {
     "건설공사 안전관리비",
   ],
   "hazardous_risk_prevention_plan_construction": [
-    "유해위험방지계획서", "건설공사", "착공 30일 전", "심사 신청",
+    "유해위험방지계획서", "건설공사", "착공 전날까지", "심사 신청",
     "지상 31m 이상", "연면적 3만㎡ 이상",
   ],
   "construction_disaster_prevention_guidance": [

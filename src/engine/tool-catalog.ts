@@ -80,6 +80,7 @@ export const TOOL_TRAITS: Readonly<Record<string, SafetyToolTraits>> = {
   get_risk_assessment_schema: PURE,
   get_work_plan_schema: PURE,
   find_work_plan_targets: PURE,
+  find_construction_start_duties: PURE,
   get_tbm_schema: PURE,
   get_ops_schema: PURE,
   get_work_permit_schema: PURE,

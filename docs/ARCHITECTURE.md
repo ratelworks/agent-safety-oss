@@ -38,7 +38,7 @@ src/index.ts
         |
         v
 src/tool-registry.ts
-  <!-- INV:TOOLS_TOTAL -->93<!-- /INV:TOOLS_TOTAL --> 개 ToolDefinition
+  <!-- INV:TOOLS_TOTAL -->94<!-- /INV:TOOLS_TOTAL --> 개 ToolDefinition
         |
         +--> src/tools/**
         |      검색, 가이드, 문서 생성, 검토, 현장 프로필,

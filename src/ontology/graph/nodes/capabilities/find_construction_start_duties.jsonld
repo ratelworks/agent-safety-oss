@@ -1,0 +1,27 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "safety:capability/find_construction_start_duties",
+  "@type": [
+    "safety:Capability",
+    "prov:Plan"
+  ],
+  "rdfs:label": [
+    {
+      "@value": "공사금액·규모로 착공 전 안전 의무 찾기",
+      "@language": "ko"
+    },
+    {
+      "@value": "Find Construction Start Duties",
+      "@language": "en"
+    }
+  ],
+  "description": "공사금액·규모·원도급 여부를 받아 건설공사를 시작할 때의 안전 의무를 가린다. 안전보건관리책임자(산업안전보건법 시행령 별표 2)·안전관리자(별표 3·제16조) 선임, 유해위험방지계획서(시행령 제42조제3항·시행규칙 제42조제3항), 안전관리계획·소규모안전관리계획(건설기술 진흥법 제62조·제62조의2), 기술지도(시행령 제59조), 산업안전보건관리비 실행예산·사용명세서(고시 제10조·시행규칙 제89조)를 줄마다 대상·대상 아님·사실 모자람·사람 확인 가운데 하나로 근거와 함께 돌려주고, 착공일을 받으면 기한 날짜를 낸다.",
+  "toolName": "find_construction_start_duties",
+  "category": "safety_doc",
+  "inputSchema": "safety:schema/input/find_construction_start_duties",
+  "maps_to_action": "safety:action/find_construction_start_duties",
+  "_meta": {
+    "created": "2026-12-08",
+    "creator": "safety:agent/ratelworks"
+  }
+}
