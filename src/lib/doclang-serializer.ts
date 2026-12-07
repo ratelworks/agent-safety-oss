@@ -576,8 +576,8 @@ function buildMetaRows(document: DocumentNode, draft: Record<string, unknown>): 
     metadata.workPeriod ??
     metadata.validPeriod ??
     metadata.effectivePeriod;
-  const docNumber =
-    draft.documentNumber ?? draft.documentId ?? "(자동) DOC-" + String(planDate ?? "YYYYMMDD").replace(/-/g, "") + "-001";
+  // 문서번호는 받은 것만 싣는다 — 번호 체계는 현장·회사가 정하므로 지어내지 않는다
+  const docNumber = draft.documentNumber ?? draft.documentId ?? "";
   const rows: Array<[string, unknown]> = [
     ["docId", document.docId],
     ["문서번호", docNumber],

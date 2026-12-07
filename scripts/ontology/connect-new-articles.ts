@@ -66,12 +66,11 @@ const PATCHES: Array<{ file: string; arts: string[] }> = [
   { file: "asbestos-investigation-report.jsonld", arts: ["art:기준규칙:574"] },
   // ppe-register → §31,34
   { file: "ppe-register.jsonld", arts: ["art:기준규칙:31","art:기준규칙:34"] },
-  // work_plan_heavy_lifting + vehicle → §168
+  // work_plan_heavy_lifting → §168
   { file: "work-plan-heavy-lifting.jsonld", arts: ["art:기준규칙:168"] },
-  // work-plan-vehicle-cargo + vehicle-construction → §168
-  { file: "work-plan-vehicle-cargo.jsonld", arts: ["art:기준규칙:168"] },
-  // 항타 → §207, §210
-  { file: "work-plan-vehicle-construction.jsonld", arts: ["art:기준규칙:207","art:기준규칙:210"] },
+  // 차량계 작업계획서 — 그 기계의 절에서 기계 종류를 가리지 않는 관의 조문만 (§168 은 양중기, §207·§210 은 항타기 및 항발기의 조문이라 넣지 않는다)
+  { file: "work-plan-vehicle-cargo.jsonld", arts: ["art:기준규칙:171","art:기준규칙:172"] },
+  { file: "work-plan-vehicle-construction.jsonld", arts: ["art:기준규칙:199","art:기준규칙:200"] },
 ];
 
 (async () => {

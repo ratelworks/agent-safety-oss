@@ -65,6 +65,9 @@ export function isKnownNotIncluded(iri: string): boolean {
 
 const cache = new Map<string, string>();
 
+/** 발췌에서 편집 강조 기호(**)를 걷는다 — 수록본·노드 설명의 강조는 법령 원문이 아니고, 코드 블록 안에서는 글자로 남는다 */
+const plainLawText = (text: string): string => text.replace(/\*\*/g, "");
+
 async function loadLawText(lawSlug: string): Promise<string | undefined> {
   if (cache.has(lawSlug)) return cache.get(lawSlug);
   const fileName = LAW_FILE_MAP[lawSlug];
@@ -106,7 +109,7 @@ async function loadArticleNodeDescription(iri: string): Promise<string | undefin
     try {
       const text = await readFile(path, "utf8");
       const node = JSON.parse(text) as { description?: string };
-      if (node.description && node.description.trim()) return node.description;
+      if (node.description && node.description.trim()) return plainLawText(node.description);
     } catch { /* 다음 후보 */ }
   }
   return undefined;
@@ -147,7 +150,7 @@ export async function extractArticleBody(iri: string, maxChars = 400): Promise<s
     if (fromNode) return fromNode.length > maxChars ? fromNode.slice(0, maxChars).trimEnd() + "…" : fromNode;
     return undefined;
   }
-  let body = match[1].trim();
+  let body = plainLawText(match[1]).trim();
   // 마크다운 메타 라인 제거 (>로 시작, ⚠ 정정 안내 등)
   body = body
     .split("\n")
@@ -190,7 +193,7 @@ export async function extractAnnexBody(iri: string, maxChars = 400): Promise<str
     const subRe = new RegExp(`\\*\\*\\[${subNo}호\\][^*]*\\*\\*\\n([\\s\\S]*?)(?=\\n\\*\\*\\[\\d+호\\]|\\n---|\\n## )`, "u");
     const subMatch = text.match(subRe);
     if (subMatch) {
-      let body = subMatch[1].trim();
+      let body = plainLawText(subMatch[1]).trim();
       if (body.length > maxChars) body = body.slice(0, maxChars).trimEnd() + "…";
       return body;
     }
@@ -199,7 +202,7 @@ export async function extractAnnexBody(iri: string, maxChars = 400): Promise<str
   const re = new RegExp(`## §\\d+ \\[별표 ${annexNo}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## §|\\n---)`, "u");
   const match = text.match(re);
   if (!match) return undefined;
-  let body = match[1].trim();
+  let body = plainLawText(match[1]).trim();
   if (body.length > maxChars) body = body.slice(0, maxChars).trimEnd() + "…";
   return body;
 }

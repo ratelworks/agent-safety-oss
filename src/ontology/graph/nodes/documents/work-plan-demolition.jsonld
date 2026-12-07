@@ -15,7 +15,8 @@
   },
   "legalBasis": [
     "art:기준규칙:38",
-    "annex:기준규칙:별표4-10호"
+    "annex:기준규칙:별표4-10호",
+    "art:기준규칙:39"
   ],
   "requiredFields": [
     {
@@ -290,6 +291,17 @@
       "title": "3. 현장 추가 항목 (별표 4 기재 항목 외 — 선택)",
       "legalSource": "",
       "fields": [
+        {
+          "key": "workCommander",
+          "label": "작업지휘자 (안전보건규칙 제39조)",
+          "required": false,
+          "source": "산업안전보건기준에 관한 규칙 제39조제1항",
+          "inputGuide": "작업계획서에 따라 작업을 지휘하도록 지정한 작업지휘자의 소속·직책·성명을 적는다 (안전보건규칙 제39조제1항).",
+          "examples": [
+            "공사팀 홍길동 과장 — 작업 시작부터 끝까지 현장에서 지휘"
+          ],
+          "checkPoints": []
+        },
         {
           "key": "hazardArea",
           "label": "위험구역 설정·통제",

@@ -77,7 +77,7 @@ const FORM_TO_DOCID: Array<{ form: string; docId: string; title: string }> = [
   {form: "law:위험성평가-고시:15-4", docId: "monthly_risk_assessment", title: "상시 위험성평가 (고시 §15 ④)"},
   // 작업계획서 9종 (별표 4 건설업)
   {form: "law:기준규칙:별표4-1", docId: "work_plan_tower_crane", title: "타워크레인 작업계획서 (별표 4 1호)"},
-  {form: "law:기준규칙:별표4-2", docId: "work_plan_vehicle_cargo", title: "차량계 하역운반 작업계획서 (별표 4 2호)"},
+  {form: "law:기준규칙:별표4-2", docId: "work_plan_vehicle_cargo", title: "차량계 하역운반기계 작업계획서 (별표 4 2호)"},
   {form: "law:기준규칙:별표4-3", docId: "work_plan_vehicle_construction", title: "차량계 건설기계 작업계획서 (별표 4 3호)"},
   {form: "law:기준규칙:별표4-5", docId: "work_plan_electric_work", title: "전기작업 작업계획서 (별표 4 5호)"},
   {form: "law:기준규칙:별표4-6", docId: "work_plan_excavation", title: "굴착 작업계획서 (별표 4 6호)"},
