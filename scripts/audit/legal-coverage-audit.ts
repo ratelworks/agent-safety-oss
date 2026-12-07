@@ -127,7 +127,8 @@ const OBLIGATIONS: ObligationCheck[] = [
   { iri: "art:기준규칙:428", description: "비상문·비상통로", category: "가설·통로", priority: "high" },
   { iri: "art:기준규칙:49", description: "조명 (작업종류별 럭스)", category: "가설·통로", priority: "medium" },
   { iri: "art:기준규칙:50", description: "통로 조명 (75럭스)", category: "가설·통로", priority: "medium" },
-  // 항타기·항발기
+  // 항타기·항발기 — 말뚝 공종(활동)에 이어진 조문이다. 차량계 건설기계 작업계획서는 굴착기·불도저에도 쓰는 서류라
+  // 이 조문을 근거로 들지 않는다(누락으로 보여도 그 서류에 다시 붙이지 않는다 — 항타기 전용 서류가 생기면 거기에).
   { iri: "art:기준규칙:207", description: "항타기·항발기 조립 시 조치", category: "항타기", priority: "high" },
   { iri: "art:기준규칙:210", description: "항타기 도괴 방지", category: "항타기", priority: "high" },
   // 밀폐공간 추가

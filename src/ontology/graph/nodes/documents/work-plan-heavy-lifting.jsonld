@@ -16,6 +16,7 @@
   "legalBasis": [
     "art:기준규칙:38",
     "annex:기준규칙:별표4-11호",
+    "art:기준규칙:39",
     "art:기준규칙:168"
   ],
   "requiredFields": [
@@ -225,6 +226,17 @@
       "legalSource": "",
       "fields": [
         {
+          "key": "workCommander",
+          "label": "작업지휘자 (안전보건규칙 제39조)",
+          "required": false,
+          "source": "산업안전보건기준에 관한 규칙 제39조제1항",
+          "inputGuide": "작업계획서에 따라 작업을 지휘하도록 지정한 작업지휘자의 소속·직책·성명을 적는다 (안전보건규칙 제39조제1항).",
+          "examples": [
+            "공사팀 홍길동 과장 — 작업 시작부터 끝까지 현장에서 지휘"
+          ],
+          "checkPoints": []
+        },
+        {
           "key": "loadInfo",
           "label": "중량물 정보 (중량·치수·중심)",
           "required": false,
@@ -318,7 +330,6 @@
   "guidedBy": [
     "doc:kosha_guide/A-G-17-2026",
     "doc:kosha_guide/G-10-2023",
-    "doc:kosha_guide/G-40-2012",
     "doc:kosha_guide/G-90-2015",
     "doc:kosha_guide/K-1-2023",
     "doc:kosha_guide/X-36-2016",

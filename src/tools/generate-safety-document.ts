@@ -539,9 +539,10 @@ function documentMetaRows(doc: DocumentNode, draft: Record<string, any>): Docume
   // decision 006: 라벨(행정/작업) 판정을 위험 폴백 분류기 allowGuideFallback 과 일원화한다
   const isAdmin = !allowGuideFallback(metaCat, doc.docId);
   const periodValue = draft.workPeriod ?? draft.validPeriod ?? draft.effectivePeriod ?? metadata.workPeriod ?? metadata.validPeriod ?? metadata.effectivePeriod;
-  const docNumber = draft.documentNumber ?? draft.documentId ?? "(자동) DOC-" + String(planDate ?? "YYYYMMDD").replace(/-/g, "") + "-001";
+  // 문서번호는 받은 것만 싣는다 — 번호 체계는 현장·회사가 정하므로 지어내지 않는다
+  const docNumber = draft.documentNumber ?? draft.documentId;
   const rows: DocumentMetaRow[] = [
-    { label: "문서번호", value: docNumber },
+    { label: "문서번호", value: docNumber, placeholder: "(미기재)" },
     { label: isAdmin ? "사업장명/소재지" : "현장명", value: siteName, placeholder: "(미작성)" },
     { label: "작성일", value: planDate },
   ];
