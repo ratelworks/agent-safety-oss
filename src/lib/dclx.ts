@@ -288,7 +288,7 @@ export function doclangToMarkdown(xml: string): string {
 
 // ── 정본 저장 (DocLang 규격 부록 B — 아카이브 형식) ─────────────────────
 // [Content_Types].xml · _rels/.rels · document.xml 세 부분. 이 도구가 만드는 문서는 그림·소리가 없어 세 부분만 넣는다.
-// 그림·소리·영상 확장자의 Default 는 규격 권고와 공식 도구(doclang 0.9.0 의 pack)대로 선언한다.
+// [Content_Types].xml 은 공식 도구(doclang 0.11.0 의 pack)처럼 들어 있는 확장자의 Default 만 선언한다.
 // 규격: https://github.com/doclang-project/doclang/blob/main/spec.md (Annex B)
 export const DCLX_EXTENSION = "dclx";
 /** 규격이 따로 정하지 않았다 — ZIP 꾸러미 */
@@ -301,31 +301,11 @@ const RELS_CONTENT_TYPE = "application/vnd.openxmlformats-package.relationships+
 const DOCUMENT_REL_TYPE = "http://doclang.ai/ns/package/2026/relationships/document";
 const CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types";
 const RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
-/**
- * 규격 권고 — pages/ 의 그림, audio/·video/ 의 소리·영상 확장자.
- * 공식 도구(doclang 0.9.0 의 pack)가 쓰는 목록·순서와 같게 둔다 — 같은 문서면 공식 도구와 같은 [Content_Types].xml 이 나온다.
- */
-const MEDIA_DEFAULTS: ReadonlyArray<readonly [string, string]> = [
-  ["png", "image/png"],
-  ["jpg", "image/jpeg"],
-  ["jpeg", "image/jpeg"],
-  ["webp", "image/webp"],
-  ["mp3", "audio/mpeg"],
-  ["m4a", "audio/mp4"],
-  ["aac", "audio/aac"],
-  ["ogg", "audio/ogg"],
-  ["opus", "audio/ogg"],
-  ["wav", "audio/wav"],
-  ["flac", "audio/flac"],
-  ["mp4", "video/mp4"],
-  ["webm", "video/webm"],
-  ["mkv", "video/x-matroska"],
-  ["mov", "video/quicktime"],
-];
 const ARCHIVE_XML_DECL = '<?xml version="1.0" encoding="UTF-8"?>';
 
 function contentTypesXml(): string {
-  const defaults = [`  <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>`, ...MEDIA_DEFAULTS.map(([ext, type]) => `  <Default Extension="${ext}" ContentType="${type}"/>`)];
+  // 공식 도구(doclang 0.11.0 의 pack)는 들어 있는 확장자의 Default 만 선언한다 — 이 도구의 꾸러미는 rels 하나뿐이다.
+  const defaults = [`  <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>`];
   return `${ARCHIVE_XML_DECL}\n<Types xmlns="${CONTENT_TYPES_NS}">\n${defaults.join("\n")}\n  <Override PartName="/${DOCUMENT_PATH}" ContentType="${DOCUMENT_CONTENT_TYPE}"/>\n</Types>\n`;
 }
 

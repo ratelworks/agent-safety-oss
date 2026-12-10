@@ -197,7 +197,7 @@ async function testGenerateSafetyDocumentIntegration(): Promise<void> {
   assert(textOf(doclang).includes("A동 굴착 &amp; 양중 &lt;테스트&gt;"), "doclang output must escape draft values");
   assert(parseXml(textOf(doclang)).doclang, "generated DocLang XML must parse");
 
-  // 공백 규칙(DocLang 0.9) — <content> 밖의 줄바꿈은 한 칸으로 읽히므로, 여러 줄 입력은 <content> 로 감싸 전달한다
+  // 공백 규칙(DocLang 0.9~) — <content> 밖의 줄바꿈은 한 칸으로 읽히므로, 여러 줄 입력은 <content> 로 감싸 전달한다
   const multiLine = await callTool("generate_safety_document", {
     docId: DOC_ID,
     useProfile: false,

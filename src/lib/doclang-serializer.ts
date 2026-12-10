@@ -1,4 +1,4 @@
-export const DOCLANG_VERSION = "0.9";
+export const DOCLANG_VERSION = "0.11";
 export const DOCLANG_NAMESPACE = "https://www.doclang.ai/ns/v0";
 
 import type { DocumentNode, DocumentSection, DocumentSectionField } from "./graph-nodes-loader.js";
@@ -304,7 +304,7 @@ function escapeXml(value: unknown): string {
 }
 
 /**
- * 본문 텍스트 — DocLang 0.9 는 `<content>` 밖의 연속 공백·줄바꿈을 한 칸으로 읽는다.
+ * 본문 텍스트 — DocLang 0.9 부터 `<content>` 밖의 연속 공백·줄바꿈을 한 칸으로 읽는다.
  * 줄바꿈이 뜻을 가진 값(여러 줄 입력 등)은 `<content>` 로 감싸 그대로 전달하고,
  * 그 밖에는 감싸지 않는다(규격: `<content>` 는 필요한 곳에만).
  */
