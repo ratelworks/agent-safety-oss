@@ -11,6 +11,9 @@
  *   4. <조문제목> + <항/호/목> 추출 → description 갱신
  *   5. verificationStatus → "verified", _meta.verifiedAt + lawServiceMST 추가
  *
+ * 주의: 조문 노드를 처음 채울 때 쓴 스크립트다. 지금은 sync:article-editions 가 전체 조문을 현행 판과 대조해 관리한다.
+ *   이 스크립트는 본문이 짧은 조문(150자 미만)도 다시 쓰면서 표기와 검증 표지를 바꾸므로, 실행한 뒤에는 sync:article-editions 를 다시 돌린다.
+ *
  * 환각 방지:
  *   - 법제처 본문은 그대로 보존 (수정·요약 금지)
  *   - sourceUrl/MST/JO 인용 링크 유지
@@ -19,6 +22,7 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EDITIONS } from "./reconcile-article-editions.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -34,7 +38,9 @@ const TIMEOUT_MS = 15000;
 const RETRY = 2;
 
 // 법령별 MST (lawSearch.do 로 사전 확인)
-const LAW_MST: Record<string, { name: string; mst: string; lawId: string; alias: string }> = {
+// 판(MST)·시행일은 조문 대조 스크립트의 현행 판 표(EDITIONS)로 덮어쓴다 — 아래 값은 표에 없는 법령의 자리만 잡는다.
+// 본문은 시행일 기준(target=eflaw)으로 받는다. target=law&MST 는 그 판을 공포한 때의 본문이라 나중에 공포되고 먼저 시행된 개정이 빠진다.
+const LAW_MST: Record<string, { name: string; mst: string; lawId: string; alias: string; efYd?: string }> = {
   "산안법":          { name: "산업안전보건법",            mst: "276853", lawId: "001766", alias: "산업안전보건법" },
   "산안법시행령":     { name: "산업안전보건법 시행령",      mst: "284771", lawId: "003786", alias: "산업안전보건법시행령" },
   "산안법시행규칙":   { name: "산업안전보건법 시행규칙",    mst: "271485", lawId: "003787", alias: "산업안전보건법시행규칙" },
@@ -73,16 +79,17 @@ async function fetchWithRetry(url: string, attempt = 0): Promise<string> {
 }
 
 // MST 자동 조회
-async function searchLawMST(name: string): Promise<{ mst: string; lawId: string } | null> {
+async function searchLawMST(name: string): Promise<{ mst: string; lawId: string; efYd: string } | null> {
   const url = `${BASE}/lawSearch.do?OC=${OC}&target=law&query=${encodeURIComponent(name)}&type=XML`;
   const xml = await fetchWithRetry(url);
-  // 정확 일치 우선
-  const matches = [...xml.matchAll(/<law id="\d+"><법령일련번호>(\d+)<\/법령일련번호>[\s\S]*?<법령명한글><!\[CDATA\[([^\]]+)\]\]><\/법령명한글>[\s\S]*?<법령ID>(\d+)<\/법령ID>/g)];
-  for (const m of matches) {
-    const fetchedName = m[2].replace(/\s/g, "");
-    const wanted = name.replace(/\s/g, "");
-    if (fetchedName === wanted || fetchedName.includes(wanted)) {
-      return { mst: m[1], lawId: m[3] };
+  // 정확 일치 우선 — 현행 판의 일련번호와 시행일을 함께 읽는다 (본문을 시행일 기준으로 받으려면 시행일이 있어야 한다)
+  const wanted = name.replace(/\s/g, "");
+  for (const block of xml.split(/<law id="\d+">/).slice(1)) {
+    const pick = (tag: string): string => (block.match(new RegExp(`<${tag}>(?:<!\\[CDATA\\[)?([^<\\]]+)`))?.[1] ?? "").trim();
+    const fetchedName = pick("법령명한글").replace(/\s/g, "");
+    const efYd = pick("시행일자");
+    if ((fetchedName === wanted || fetchedName.includes(wanted)) && /^\d{8}$/.test(efYd)) {
+      return { mst: pick("법령일련번호"), lawId: pick("법령ID"), efYd };
     }
   }
   return null;
@@ -154,12 +161,20 @@ async function main() {
   console.log(`[sync] OC=${OC.substring(0, 5)}*** 법제처 lawService.do 호출 시작\n`);
 
   // ─── 1. 법령별 MST 보강 ───
+  for (const edition of EDITIONS) {
+    const info = LAW_MST[edition.canonical];
+    if (!info) continue;
+    info.mst = edition.mst;
+    info.lawId = edition.lawId;
+    info.efYd = edition.efYd;
+  }
   for (const [key, info] of Object.entries(LAW_MST)) {
     if (info.mst) continue;
     const found = await searchLawMST(info.alias);
     if (!found) { console.warn(`[skip] ${info.name} MST 조회 실패`); continue; }
     info.mst = found.mst;
     info.lawId = found.lawId;
+    info.efYd = found.efYd;
     console.log(`  [${key}] ${info.name} MST=${info.mst} lawId=${info.lawId}`);
   }
   console.log();
@@ -190,7 +205,7 @@ async function main() {
 
   for (const stub of stubs) {
     const lawInfo = LAW_MST[stub.actKey];
-    if (!lawInfo || !lawInfo.mst) {
+    if (!lawInfo || !lawInfo.mst || !lawInfo.efYd) {
       stats.skipped++;
       console.warn(`  [skip] ${stub.iri} — 법령 MST 없음`);
       continue;
@@ -202,7 +217,7 @@ async function main() {
     // 법령 전체 XML 한 번만 fetch (5MB 한 번 + JO 필터링이 효율적)
     let xml = xmlCache.get(stub.actKey);
     if (!xml) {
-      const url = `${BASE}/lawService.do?OC=${OC}&target=law&MST=${lawInfo.mst}&type=XML`;
+      const url = `${BASE}/lawService.do?OC=${OC}&target=eflaw&MST=${lawInfo.mst}&efYd=${lawInfo.efYd}&type=XML`;
       try {
         xml = await fetchWithRetry(url);
         xmlCache.set(stub.actKey, xml);
