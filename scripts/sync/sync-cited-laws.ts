@@ -5,10 +5,12 @@
  * 대상 목록: scripts/sync/cited-laws.json — [{ name: 법제처 법령명, key: 조문 주소에 쓰는 짧은 이름, type: Act|Decree|Rule, articles: ["2", "13의2", …] }]
  * 법령 전체가 아니라 인용된 조문만 싣는다(법령 노드 _meta.note 에 그렇게 적는다).
  *
- * 법제처 lawSearch.do 로 법령일련번호(MST)를 찾고, lawService.do?target=law 응답(XML)에서 조문을 읽어
+ * 법제처 lawSearch.do 로 지금 시행 중인 판의 법령일련번호(MST)와 시행일을 찾고,
+ * lawService.do?target=eflaw&MST=…&efYd=… (그 시행일 기준 본문) 응답(XML)에서 조문을 읽어
  *   - 조문 노드  src/ontology/graph/nodes/articles/{key}-§{조}.jsonld
  *   - 법령 노드  src/ontology/graph/nodes/acts/{법령명 공백 제거}.jsonld (hasArticle 포함)
  * 를 쓴다. 이미 있는 노드는 덮어쓰지 않고 합친다(사람이 보강한 연결 보존). 본문이 같으면 파일을 건드리지 않는다.
+ * target=law&MST 로 받으면 그 판을 공포한 때의 본문이 온다 — 나중에 공포됐지만 먼저 시행된 개정이 빠지므로 쓰지 않는다.
  * 새로 만드는 조문은 userVisible: false — 원문 조회(get_safety_law_article)용이고 현장 브리핑·조문 검색에는 나오지 않는다.
  *
  * 사용
@@ -139,12 +141,21 @@ async function main(): Promise<void> {
       continue;
     }
     const { mst } = found;
-    // 공포일·시행일은 검색 응답의 현행판 값을 쓴다 — 본문 XML 안에는 시행예정 조문의 시행일자도 섞여 있다
-    const xml = await fetchText(`${BASE}/lawService.do?OC=${oc}&target=law&type=XML&MST=${mst}`);
+    // 공포일·시행일은 검색 응답의 현행판 값을 쓴다. 본문은 그 시행일 기준으로 받는다(공포 시점 본문이 아니다)
+    const efYd = found.effective.replace(/-/g, "");
+    if (!/^\d{8}$/.test(efYd)) {
+      console.error(`[${law.key}] 현행판의 시행일을 읽지 못했습니다 — 건너뜀`);
+      process.exitCode = 1;
+      continue;
+    }
+    const xml = await fetchText(`${BASE}/lawService.do?OC=${oc}&target=eflaw&type=XML&MST=${mst}&efYd=${efYd}`);
     const official = cdata(xml, "법령명_한글") || law.name;
     const date = found.promulgated;
-    const effective = found.effective || date;
-    const blocks = [...xml.matchAll(/<조문단위[^>]*>([\s\S]*?)<\/조문단위>/g)].map((m) => m[1]).filter((b) => cdata(b, "조문여부") === "조문");
+    const effective = found.effective;
+    // 조문시행일자가 이 판의 시행일보다 뒤인 조문은 아직 시행 전이다 — 싣지 않는다
+    const blocks = [...xml.matchAll(/<조문단위[^>]*>([\s\S]*?)<\/조문단위>/g)]
+      .map((m) => m[1])
+      .filter((b) => cdata(b, "조문여부") === "조문" && !(cdata(b, "조문시행일자") > efYd));
     const actSlug = law.act ?? official.replace(/[\s·ㆍ]/g, "");
     const actIri = `act:${actSlug}`;
     const sourceBase = `https://www.law.go.kr/법령/${encodeURIComponent(official)}`;
@@ -180,7 +191,7 @@ async function main(): Promise<void> {
           sourceUrl: `${sourceBase}/제${main}조${branch ? `의${branch}` : ""}`,
           fetchedAt: today,
           verifiedAt: today,
-          verifiedBy: "법제처 lawService.do?target=law (자동 sync)",
+          verifiedBy: `법제처 lawService.do (target=eflaw, MST=${mst}, efYd=${efYd}) 자동 sync`,
           lawServiceMST: mst,
           licenseHint: LICENSE_HINT,
           note,

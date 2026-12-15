@@ -29,9 +29,9 @@ if (!OC) {
 
 /** 현행 판 — 판본 점검(check:law-editions)이 현행으로 확인한 MST 와 그 판의 시행일 */
 const LAWS = [
-  { actKey: "산안법",        name: "산업안전보건법",                     mst: "291447", efYd: "20261027", actNode: "act:산업안전보건법" },
-  { actKey: "산안법시행령",  name: "산업안전보건법 시행령",              mst: "288347", efYd: "20260801", actNode: "act:산업안전보건법시행령" },
-  { actKey: "산안법시행규칙",name: "산업안전보건법 시행규칙",            mst: "288431", efYd: "20260801", actNode: "act:산업안전보건법시행규칙" },
+  { actKey: "산안법",        name: "산업안전보건법",                     mst: "285379", efYd: "20261208", actNode: "act:산업안전보건법" },
+  { actKey: "산안법시행령",  name: "산업안전보건법 시행령",              mst: "292361", efYd: "20261208", actNode: "act:산업안전보건법시행령" },
+  { actKey: "산안법시행규칙",name: "산업안전보건법 시행규칙",            mst: "292611", efYd: "20261208", actNode: "act:산업안전보건법시행규칙" },
   { actKey: "기준규칙",      name: "산업안전보건기준에 관한 규칙",       mst: "273603", efYd: "20260302", actNode: "act:산업안전보건기준에관한규칙" },
   { actKey: "중처법",        name: "중대재해 처벌 등에 관한 법률",       mst: "228817", efYd: "20220127", actNode: "act:중대재해처벌등에관한법률" },
   { actKey: "중처법시행령",  name: "중대재해 처벌 등에 관한 법률 시행령", mst: "277417", efYd: "20251001", actNode: "act:중대재해처벌등에관한법률시행령" },

@@ -83,7 +83,7 @@ const readJson = (p: string) => JSON.parse(readFileSync(p, "utf8"));
   check("산안법 제84조 ②1호 현행 문구", art84.description.includes("연구ㆍ개발 또는 수출을 목적으로 제조하거나 수입하는 경우"));
   let flagged = 0;
   let staleMst = 0;
-  const current: Record<string, string> = { 산안법: "291447", 산안법시행령: "288347", 산안법시행규칙: "288431", 기준규칙: "273603" };
+  const current: Record<string, string> = { 산안법: "285379", 산안법시행령: "292361", 산안법시행규칙: "292611", 기준규칙: "273603" };
   for (const f of readdirSync(ARTICLES)) {
     const n = readJson(resolve(ARTICLES, f));
     if (n.verificationStatus === "verified" && n._meta?.needsVerification === true) flagged += 1;
@@ -117,8 +117,8 @@ const readJson = (p: string) => JSON.parse(readFileSync(p, "utf8"));
   check("시행예정 판은 안내 목록에", judgeEdition(law, "291447", {}, cur, ef).pending.length === 1);
   check("[대조군] 현행 판을 못 찾으면 조회 실패", judgeEdition(law, "291447", {}, [], ef).status === "조회 실패");
   const md = readFileSync(resolve(ROOT, "src/ontology/safety-laws/산업안전보건법.md"), "utf8");
-  check("산안법 번들 머리말 MST 가 현행 판", extractHeaderMST(md) === "291447");
-  check("산안법 번들 머리말 현행 표기 제22122호", md.includes("법률 제22122호"));
+  check("산안법 번들 머리말 MST 가 현행 판", extractHeaderMST(md) === "285379");
+  check("산안법 번들 머리말 현행 표기 제21534호", md.includes("**법률 제21534호**"));
 }
 
 // ── 2-2. 고시·지침 판본 점검 ───────────────────────────────────────
