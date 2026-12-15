@@ -199,10 +199,10 @@ const ALIGN_TEMPLATES: Record<string, Section[]> = {
     APPROVAL_SECTION,
   ],
 
-  // ── C. 교육 일지 (별지 79호 양식 기반) ──
+  // ── C. 교육 일지 (법정 서식 없음 — 고용노동부 예시 양식 기반) ──
   supervisor_education_log: [
     META_SECTION,
-    {title:"2. 관리감독자 교육 일지",legalSource:"산안법 §29 ② + 시행규칙 별지 제79호",fields:[
+    {title:"2. 관리감독자 교육 일지",legalSource:"산안법 §29 ② (법정 서식 없음 — 교육 실시 기록)",fields:[
       {key:"educationDate",label:"교육 일시",required:true,inputGuide:"연 1회 이상 16시간.",examples:["2026-04-15 09:00~17:00 (8h × 2일)"],checkPoints:[]},
       {key:"instructor",label:"강사·자격",required:true,inputGuide:"산업안전기사 이상 + KOSHA 강사양성 이수.",examples:["김안전 (산업안전기사, KOSHA 강사 2025년 이수)"],checkPoints:[]},
       {key:"curriculum",label:"교육 내용 (시행규칙 별표 5)",required:true,inputGuide:"별표 5 관리감독자 교육과정 16시간.",examples:["1) 안전보건관리법 4h / 2) 위험성평가 4h / 3) 사고사례 4h / 4) 도급사업 안전 4h"],checkPoints:[]},
@@ -212,7 +212,7 @@ const ALIGN_TEMPLATES: Record<string, Section[]> = {
   ],
   new_hire_education_log: [
     META_SECTION,
-    {title:"2. 신규채용 시 안전보건교육",legalSource:"산안법 §29 ② + 시행규칙 §26 (별지 79호)",fields:[
+    {title:"2. 신규채용 시 안전보건교육",legalSource:"산안법 §29 ② + 시행규칙 §26 (법정 서식 없음 — 교육 실시 기록)",fields:[
       {key:"educationDate",label:"교육 일자",required:true,inputGuide:"채용 즉시 (작업 투입 전).",examples:["2026-04-29 (채용일 당일)"],checkPoints:[]},
       {key:"hours",label:"교육 시간",required:true,inputGuide:"건설 일용 4h / 사무 1h / 기타 8h.",examples:["건설 일용직 4시간"],checkPoints:[]},
       {key:"curriculum",label:"교육 내용 (시행규칙 별표 5)",required:true,inputGuide:"안전보건법령·위험요인·작업방법·보호구.",examples:["1) 산안법 요지 30분 / 2) 현장 위험요인 90분 / 3) 작업방법·보호구 60분 / 4) MSDS·응급처치 60분"],checkPoints:[]},
@@ -685,22 +685,22 @@ const ALIGN_TEMPLATES: Record<string, Section[]> = {
   // ── 잔여 미정합 10종 ──
   safety_health_management_assistant_appointment: [
     META_SECTION,
-    {title:"2. 안전보건관리담당자 선임 (별지 제24호)",legalSource:"산안법 §19 + 시행령 §24 + 별지 제24호",fields:[
+    {title:"2. 안전보건관리담당자 선임",legalSource:"산안법 §19 + 시행령 §24 (보고 서식 없음 — 선임 사실·업무 수행 증명 서류 비치)",fields:[
       {key:"appointeeName",label:"선임 담당자 성명",required:true,inputGuide:"안전보건관리담당자 (20~49인 한정업종 의무).",examples:["박담당"],checkPoints:[]},
       {key:"qualification",label:"자격",required:true,inputGuide:"산안법 시행령 별표 4 자격기준.",examples:["산업안전보건교육 8h 이수 + 1년 이상 경력"],checkPoints:[]},
       {key:"appointmentDate",label:"선임 일자",required:true,inputGuide:"YYYY-MM-DD.",examples:["2026-04-29"],checkPoints:[]},
-      {key:"reportToMOEL",label:"고용노동부 보고 (14일 내)",required:true,inputGuide:"별지 제24호 제출.",examples:["2026-05-10 강남고용노동지청 제출"],checkPoints:[]},
+      {key:"reportToMOEL",label:"선임 사실·업무 수행 증명 서류 비치",required:true,inputGuide:"선임 사실과 업무 수행을 증명할 수 있는 서류를 갖추어 둔다 (시행령 §24 ④). 고용노동부에 내는 보고 서식은 없다.",examples:["2026-05-10 선임서·교육 이수증·업무 수행 기록 비치"],checkPoints:[]},
     ]},
     APPROVAL_SECTION,
   ],
   industrial_physician_appointment: [
     META_SECTION,
-    {title:"2. 산업보건의 선임 (별지 제24호)",legalSource:"산안법 §22 + 시행규칙 §11 + 별지 제24호",fields:[
+    {title:"2. 산업보건의 선임 (별지 제2호·제3호)",legalSource:"산안법 §22 + 시행령 §29 + 시행규칙 §23 + 별지 제2호(건설업은 제3호) — 해임·해촉은 별지 제3호의2",fields:[
       {key:"physicianName",label:"산업보건의 성명",required:true,inputGuide:"의사 자격자.",examples:["김의사 (직업환경의학과 전문의)"],checkPoints:[]},
       {key:"qualification",label:"의사 자격증·전문분야",required:true,inputGuide:"의사 면허번호·전문분야.",examples:["면허 12345 / 직업환경의학과 / 산업보건의 교육 이수"],checkPoints:[]},
       {key:"appointmentType",label:"선임 형태",required:true,inputGuide:"전임 / 위촉 / 위탁.",examples:["위촉 (월 8시간)"],checkPoints:[]},
       {key:"appointmentDate",label:"선임 일자",required:true,inputGuide:"YYYY-MM-DD.",examples:["2026-04-29"],checkPoints:[]},
-      {key:"reportToMOEL",label:"고용노동부 보고",required:true,inputGuide:"별지 제24호 제출 (14일 내).",examples:["2026-05-10 제출"],checkPoints:[]},
+      {key:"reportToMOEL",label:"고용노동부 보고",required:true,inputGuide:"선임·위촉한 날부터 14일 이내에 별지 제2호서식(건설업은 제3호서식)을 관할 지방고용노동관서의 장에게 제출. 해임·해촉은 별지 제3호의2서식 (시행규칙 §23).",examples:["2026-05-10 제출"],checkPoints:[]},
     ]},
     APPROVAL_SECTION,
   ],
@@ -826,12 +826,12 @@ const ALIGN_TEMPLATES: Record<string, Section[]> = {
   // ── 잔여 부분정합 17종 ──
   safety_health_manager_appointment: [
     META_SECTION,
-    {title:"2. 안전보건관리체제 선임 (별지 24호)",legalSource:"산안법 §15·17·18·19 + 시행규칙 §11 + 별지 24호",fields:[
+    {title:"2. 안전보건관리체제 선임 (안전관리자·보건관리자 보고 — 별지 제2호·제3호)",legalSource:"산안법 §15·17·18·19 + 시행규칙 §11 — 안전관리자·보건관리자 선임 등 보고는 별지 제2호(건설업은 제3호), 해임 등은 별지 제3호의2",fields:[
       {key:"appointeeName",label:"선임자 성명",required:true,inputGuide:"안전관리자·보건관리자 성명.",examples:["김안전 (안전관리자)"],checkPoints:[]},
       {key:"appointmentType",label:"선임 종류",required:true,inputGuide:"안전보건관리책임자/안전관리자/보건관리자/안전보건관리담당자.",examples:["안전관리자"],checkPoints:[]},
       {key:"qualification",label:"자격",required:true,inputGuide:"산안법 시행령 별표 4·5 자격기준.",examples:["산업안전기사 + 5년 경력"],checkPoints:[]},
       {key:"appointmentDate",label:"선임 일자",required:true,inputGuide:"YYYY-MM-DD.",examples:["2026-04-29"],checkPoints:[]},
-      {key:"reportToMOEL",label:"고용노동부 보고",required:true,inputGuide:"별지 24호 14일 내 제출.",examples:["2026-05-10 강남고용노동지청 제출"],checkPoints:[]},
+      {key:"reportToMOEL",label:"고용노동부 보고",required:true,inputGuide:"안전관리자·보건관리자를 선임·위탁한 날부터 14일 이내에 별지 제2호서식(건설업은 제3호서식)을 관할 지방고용노동관서의 장에게 제출. 해임·위탁 해지는 별지 제3호의2서식 (시행규칙 §11).",examples:["2026-05-10 강남고용노동지청 제출"],checkPoints:[]},
     ]},
     APPROVAL_SECTION,
   ],
@@ -892,7 +892,7 @@ const ALIGN_TEMPLATES: Record<string, Section[]> = {
   ],
   monthly_education_log: [
     META_SECTION,
-    {title:"2. 정기 안전보건교육 일지 (별지 79호)",legalSource:"산안법 §29 + 시행규칙 §26 + 별지 79호",fields:[
+    {title:"2. 정기 안전보건교육 일지",legalSource:"산안법 §29 + 시행규칙 §26 (법정 서식 없음 — 교육 실시 기록)",fields:[
       {key:"educationDate",label:"교육 일시",required:true,inputGuide:"매월 + 시간.",examples:["2026-04-15 09:00~11:00 (2h)"],checkPoints:[]},
       {key:"educationType",label:"교육 종류 (산안법 §29 4종)",required:true,inputGuide:"정기/신규/작업변경/특별.",examples:["정기교육 (월 2시간)"],checkPoints:[]},
       {key:"hours",label:"교육 시간",required:true,inputGuide:"건설 일용 매월 1시간 / 일반 매분기 6시간.",examples:["2시간"],checkPoints:[]},
