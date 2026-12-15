@@ -567,9 +567,9 @@ export function judgeConstructionStartDuties(table: ConstructionStartDutyTable, 
     }
   }
 
-  // 산업안전보건관리비 — 고시 제3조·제10조 · 시행규칙 제89조제2항
+  // 산업안전보건관리비 — 법 제72조 · 고시 제3조·제10조 · 시행규칙 제89조제2항
   function judgeSafetyCostBudget(): StartDuty {
-    const sources = basis("costNotice3", "costNotice10", "rule89");
+    const sources = basis("act72", "costNotice3", "costNotice10", "rule89");
     if (input.position === "sub") {
       return line("safetyCostBudget", "none", {
         reasons: ["실행예산 별도 편성과 사용명세서 작성은 도급인(발주자에게서 처음 도급받은 수급인)과 자기공사자의 일이다. 도급인은 계상된 관리비의 범위에서 관계수급인에게 지급해 쓰게 할 수 있다."],

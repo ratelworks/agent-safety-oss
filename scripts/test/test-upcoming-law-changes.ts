@@ -7,6 +7,7 @@
  *   3. 날짜 경계 — 시행일 전에는 「시행예정」, 시행일부터는 「시행일 지남」 으로 갈린다
  *   4. 같은 조 안에서 더 늦게 시행되는 항 — 시행일 조와 그 개정의 시행일 전부가 함께 나온다
  *   5. 도구 — 조문 조회에 시행예정 구역이 붙고, 시행 전 조문은 「아직 시행 전」 으로 답하며, 법령 목록에 시행예정 판과 별표가 보인다
+ *   6. 착공 전 의무 — 판정의 근거 조문에 시행예정 개정이 있으면 따로 알리고, 착공일·준공 예정일과의 앞뒤를 적는다 (판정은 바꾸지 않는다)
  *
  * 표는 법제처 본문에서 만든다(sync:upcoming-changes). 이 시험은 네트워크 없이 표와 수록 본문의 맞물림만 본다.
  *
@@ -18,6 +19,8 @@ import { fileURLToPath } from "node:url";
 import { loadUpcomingLawChangeTable, upcomingChangesIn, upcomingEditionsIn, todayInKorea } from "../../src/lib/upcoming-law-changes.js";
 import { getSafetyLawArticleTool, upcomingSection, findUpcomingOnlyArticle } from "../../src/tools/get-safety-law-article.js";
 import { listCoreSafetyLawsTool } from "../../src/tools/list-core-safety-laws.js";
+import { findConstructionStartDutiesTool, basisUpcomingChanges, basisUpcomingLines } from "../../src/tools/find-construction-start-duties.js";
+import { findOrdererDuties } from "../../src/lib/orderer-duties.js";
 
 // ── 상수 ────────────────────────────────────────────────────────────
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -175,6 +178,33 @@ async function main(): Promise<void> {
     `${listData.upcomingAnnexChanges.length}/${annexChanges.length}`,
   );
   check("달라지는 조문이 잡히지 않는 판은 목록에 시행일 조가 보인다", silent.every((e) => listText.includes(`부칙의 시행일 조: ${e.effectiveClause!.replace(/\s+/g, " ")}`)));
+
+  // ── 6. 착공 전 의무 ──
+  const dayAfter = (iso: string): string => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const row = { title: "시험 줄", basis: [{ source: "x", label: "어느 법 제1조 — 제목", iri: `${sample.target}:2` }, { source: "y", label: "원문 노드가 없는 근거", asOf: "2026-01-01 시행본" }] };
+  const basisFound = await basisUpcomingChanges([row, { ...row, title: "둘째 줄" }], dayBefore(sampleDate));
+  check("근거 조문의 시행예정 개정을 조 단위로 한 번만 찾고 그 조문을 든 줄을 모두 적는다", basisFound.length === 1 && basisFound[0].iri === sample.target && basisFound[0].duties.join() === "시험 줄,둘째 줄" && basisFound[0].label === "어느 법 제1조");
+  check("근거에 시행예정 개정이 없으면 구역이 없다", (await basisUpcomingChanges([{ title: "줄", basis: [{ source: "y", label: "근거", asOf: "판" }] }], LONG_BEFORE)).length === 0 && basisUpcomingLines([], table.checkedAt).length === 0);
+  const noteOf = (start?: string, end?: string): string => basisUpcomingLines(basisFound, table.checkedAt, start, end).join("\n");
+  check("착공일에 이미 시행 중이면 판정이 개정 전 조문으로 가린 것임을 알린다", noteOf(sampleDate, dayAfter(sampleDate)).includes(`착공일(${sampleDate})에는 이미 시행 중이다. 위 판정은 개정 전 조문으로 가린 것이다`));
+  check("착공 뒤 준공 전에 시행되면 그렇게 적는다", noteOf(dayBefore(sampleDate), sampleDate).includes(`준공 예정일(${sampleDate}) 전에 시행된다`) && !noteOf(dayBefore(sampleDate), sampleDate).includes("이미 시행 중이다"));
+  check("준공 뒤에 시행되거나 날짜를 받지 못하면 앞뒤를 적지 않는다", !/착공일\(|준공 예정일\(/.test(noteOf(dayBefore(dayBefore(sampleDate)), dayBefore(sampleDate))) && !/착공일\(|준공 예정일\(/.test(noteOf()));
+  const passedBasis = await basisUpcomingChanges([row], LONG_AFTER);
+  check("시행일이 지난 개정은 현행본을 확인하라고 적는다", basisUpcomingLines(passedBasis, table.checkedAt, sampleDate).join("\n").includes("시행일이 지났다"));
+
+  const dutyInput = { position: "sub" as const, amount: 3_000_000_000, startDate: "2027-06-01", endDate: "2027-12-20" };
+  const dutyResult = await findConstructionStartDutiesTool.handler(dutyInput);
+  const dutyData = dutyResult.structuredContent as { duties: Array<{ key: string; verdict: string; basis: Array<{ iri?: string }> }>; orderer: { duties: Array<{ basis: Array<{ iri?: string }> }> }; upcomingBasisChanges?: Array<{ iri: string; label: string }> };
+  const plain = await findOrdererDuties(dutyInput);
+  check("시행예정 개정을 알려도 판정은 그대로다", dutyData.duties.map((d) => `${d.key}=${d.verdict}`).join() === plain.startDuties.map((d) => `${d.key}=${d.verdict}`).join());
+  const citedIris = new Set([...dutyData.duties, ...dutyData.orderer.duties].flatMap((d) => d.basis.map((b) => b.iri?.split(":").slice(0, 3).join(":"))).filter(Boolean) as string[]);
+  const expected = [...citedIris].filter((iri) => upcomingChangesIn(table, iri, todayInKorea()).length > 0).sort();
+  const got = (dutyData.upcomingBasisChanges ?? []).map((b) => b.iri).sort();
+  check(
+    `find_construction_start_duties 가 근거 조문의 시행예정 개정 ${expected.length}건을 빠짐없이 싣는다`,
+    got.join() === expected.join() && textOf(dutyResult).includes("## 근거 조문의 시행예정 개정") === expected.length > 0 && (dutyData.upcomingBasisChanges ?? []).every((b) => textOf(dutyResult).includes(`**${b.label}**`)),
+    `${got.join()} / ${expected.join()}`,
+  );
 
   console.log(failed === 0 ? "\n✅ 전체 통과" : `\n❌ 실패 ${failed}건`);
   process.exit(failed === 0 ? 0 : 1);
