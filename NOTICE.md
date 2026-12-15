@@ -64,6 +64,19 @@ SHA-256 of each downloaded file are recorded in
 `src/ontology/forms/official/forms.json`. Forms annexed to statutes are not
 protected works under 저작권법 제7조.
 
+**Ordering-agency standards.** The orderer-specific duty table
+(`src/ontology/orderer-duties.json`) refers to government contract rules and
+directives (계약예규 · 훈령 · 지침) and to standards published by ordering
+agencies themselves — guidelines, specifications and special contract
+conditions of 한국농어촌공사, 한국수자원공사, 조달청 (public housing works
+ordered by 한국토지주택공사), 국방부 and 국군재정관리단. Their full texts are
+**not** bundled. For each item the table keeps only the threshold value, the
+clause number, a short verbatim excerpt for cross-checking, and the edition
+that was checked (revision or posting date). The originals remain with each
+agency: consult the edition the agency currently posts and the tender
+documents of the specific contract for the authoritative text and for the
+reuse terms of the originals.
+
 ---
 
 ## 3. Required Attribution When Redistributing Data
