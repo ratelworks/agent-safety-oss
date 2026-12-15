@@ -49,8 +49,8 @@ export const INTERNAL_PATHS = ["/Users/", "dev/A_/", "dev/Agent_HQ/", "~/.claude
 
 // ── PII ─────────────────────────────────────────────────────
 // 개인 메일 서비스의 주소 (회사 공식 alphamale@ratelworks.co.kr 은 검사 안 함).
-// 특정 주소를 글자 그대로 적지 않는다 — 이 파일도 공개물이다
-export const PERSONAL_EMAIL_RE = /[A-Za-z0-9._%+-]+@(?:gmail|googlemail|naver|daum|hanmail|kakao|nate|outlook|hotmail|live|icloud|yahoo)\.[A-Za-z.]{2,}/;
+// 특정 주소를 글자 그대로 적지 않는다 — 이 파일도 공개물이다. 메일 주소는 대소문자를 가리지 않으므로 검사도 가리지 않는다
+export const PERSONAL_EMAIL_RE = /[A-Za-z0-9._%+-]+@(?:gmail|googlemail|naver|daum|hanmail|kakao|nate|outlook|hotmail|live|icloud|yahoo)\.[A-Za-z.]{2,}/i;
 // 사업자번호 XXX-XX-XXXXX / 법인번호 XXXXXX-XXXXXXX
 export const BIZ_NUMBER_RE = /\b\d{3}-\d{2}-\d{5}\b/;
 export const CORP_NUMBER_RE = /\b\d{6}-\d{7}\b/;
