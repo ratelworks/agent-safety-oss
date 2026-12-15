@@ -11,6 +11,9 @@
  *   6. 같은 현장 장면 나란히 측정(2026-11-17)에서 나온 결함
  *      — 낱말 일부만 여러 공종에 똑같이 맞으면 단계표를 붙이지 않고(조건 조치는 싣는다), 단계는 낱말 단위로 짚는다
  *      — 작업명에 공종 이름이 둘이면 두 공종의 단계를 함께 싣는다
+ *      — 두 공종을 어느 순서로 적어도 둘 다 인식하고, 조건별 조치는 두 공종 모두 기준으로 가린다(철골작업의 풍속 제한 제383조)
+ *      — 권장 안전대책은 그 작업의 위험요인에 이어진 대책에서 고르고(가설전기작업의 절연·접지), 다른 작업의 대책은 싣지 않는다
+ *      — 현행 여부·본문을 확인하지 못한 지침 노드는 적용 KOSHA Guide 에 싣지 않고 확인 대기로 알린다
  *      — 적용 KOSHA Guide 는 이 작업의 대책 근거 지침을 먼저 싣고, 적용범위가 화학공정인 지침은 싣지 않는다
  *      — 식별된 위험 요소는 작업 단계 자료의 재해유형이다
  *      — 이동식 크레인은 이동식 크레인 조항(제147조~제150조)을, 밀폐공간은 작업 전 확인 각 호·적정공기 기준을 싣는다
@@ -22,7 +25,7 @@
 import "./isolated-storage.js"; // 저장 폴더를 임시 폴더로 — 사용자 문서 폴더에 파일을 남기지 않는다
 import { generateSafetyDocumentTool } from "../../src/tools/generate-safety-document.js";
 import { resolveWorkConditions, RULE_SCOPE } from "../../src/lib/work-conditions.js";
-import { getWorkSteps, pickFocusSteps } from "../../src/lib/work-steps.js";
+import { getWorkSteps, listWorks, pickFocusSteps } from "../../src/lib/work-steps.js";
 import { DETAIL_COLUMN_LABELS } from "../../src/lib/field-detail.js";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -32,6 +35,13 @@ import { fileURLToPath } from "node:url";
 const WORK = "타워크레인 지브 조립";
 const CONDITION = "강풍";
 const CONDITION_HEADING = "## 작업 조건별 지켜야 할 조치";
+const CONTROL_HEADING = "## 권장 안전대책";
+/** 대책 노드에서 시험이 읽는 칸 */
+interface ControlNode {
+  label: string;
+  appliesToActivity: string[];
+  _meta?: { category?: string };
+}
 const ONTOLOGY = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "ontology");
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩";
 /** 위험성평가 고시를 따르는 서류 파일 — 이 안의 맨 "고시" 는 위험성평가 고시 */
@@ -177,6 +187,75 @@ async function main(): Promise<void> {
   const paint = await draftText("ad_hoc_risk_assessment", { workName: "외부 강관비계 위에서 외벽 도장 작업" });
   const paintSteps = stepColumn(paint);
   check("작업명에 공종 이름이 둘이면 두 공종의 단계를 함께 싣는다", paintSteps.some((s) => s.startsWith("강관비계 · ")) && paintSteps.some((s) => s.startsWith("도장작업 · ")), [...new Set(paintSteps.map((s) => s.split(" · ")[0]))].join(", "));
+  // 두 공종을 어느 순서로 적어도 둘 다 인식하고, 조건별 조치는 두 공종 모두를 기준으로 가린다
+  for (const docId of ["daily_tbm", "ad_hoc_risk_assessment"]) {
+    for (const workName of ["타워크레인 및 철골작업", "철골작업 및 타워크레인", "철골작업과 타워크레인", "철골작업, 타워크레인"]) {
+      const text = await draftText(docId, { workName, workConditions: [CONDITION] });
+      const works = [...new Set(stepColumn(text).map((st) => st.split(" · ")[0]))];
+      check(`${docId} "${workName}": 두 공종의 단계를 모두 싣는다`, works.includes("타워크레인") && works.includes("철골작업"), works.join(", "));
+      const cond = section(text, CONDITION_HEADING);
+      const measures = cond.split("\n").filter((l) => l.startsWith("- "));
+      check(
+        `${docId} "${workName}": 강풍 조치에 철골작업 중지(제383조 제1호)와 타워크레인 조치가 함께 있다`,
+        cond.includes("§383 제1호") && cond.includes(plainText(own[0].requirement)),
+        measures.map((l) => l.match(/§[\d의]+(?: 제\d+호)?/)?.[0] ?? "?").join(","),
+      );
+      check(`${docId} "${workName}": 같은 조치를 두 번 싣지 않는다`, new Set(measures).size === measures.length, `${measures.length}줄 중 서로 다른 것 ${new Set(measures).size}`);
+    }
+    const alone = section(await draftText(docId, { workName: "철골작업", workConditions: [CONDITION] }), CONDITION_HEADING);
+    check(`${docId} "철골작업": 강풍 조치에 제383조 제1호가 있고 타워크레인 조치는 없다`, alone.includes("§383 제1호") && !alone.includes(plainText(own[0].requirement)));
+  }
+  const lifted = [...new Set(stepColumn(await draftText("daily_tbm", { workName: "타워크레인으로 철골 인양" })).map((st) => st.split(" · ")[0]))];
+  check("다른 작업의 대상물로 적은 말(\"타워크레인으로 철골 인양\" 의 철골)은 두 번째 공종이 아니다", !lifted.includes("철골작업"), lifted.join(", "));
+  // 권장 안전대책 — 그 작업의 위험요인에 이어진 대책에서 고르고, 다른 작업의 대책은 싣지 않는다
+  const controlNodes = new Map<string, ControlNode>();
+  for (const f of readdirSync(resolve(ONTOLOGY, "graph/nodes/controls"))) {
+    const n = JSON.parse(readFileSync(resolve(ONTOLOGY, "graph/nodes/controls", f), "utf-8")) as ControlNode;
+    controlNodes.set(n.label, n);
+  }
+  const controlRows = async (workName: string): Promise<string[]> =>
+    section(await draftText("daily_tbm", { workName }), CONTROL_HEADING).split("\n").filter((l) => /^\| \d/.test(l)).map((l) => l.split("|")[2].trim());
+  const electric = await controlRows("가설전기작업");
+  check("가설전기작업의 권장 대책에 절연·접지, 정전·잠금·표찰, 절연장갑이 있다", ["절연·접지", "LOTO (정전·잠금·표찰)", "절연장갑"].every((c) => electric.includes(c)), electric.join(", "));
+  check("가설전기작업의 권장 대책에 화학물질 대책(저독성 물질 대체·MSDS 게시·교육)이 없다", !electric.includes("저독성 물질 대체") && !electric.includes("MSDS 게시·교육"), electric.join(", "));
+  const dig = await controlRows("굴착작업");
+  const steel = await controlRows("철골작업");
+  check("흙막이 지보공은 굴착작업에 싣고 철골작업에는 싣지 않는다", dig.includes("흙막이 지보공") && !steel.includes("흙막이 지보공") && steel.includes("추락방호망"), `굴착: ${dig.join(", ")} / 철골: ${steel.join(", ")}`);
+  const offScope: string[] = [];
+  let controlRowCount = 0;
+  const controlTables = new Set<string>();
+  for (const work of (await listWorks()).flatMap((g) => g.works)) {
+    const rows = await controlRows(work.name);
+    controlTables.add(rows.join("|"));
+    for (const label of rows) {
+      controlRowCount++;
+      const node = controlNodes.get(label);
+      if (!node) offScope.push(`${work.name}: ${label}(대책 노드 없음)`);
+      else if (node._meta?.category === "eric_pp_hierarchy") offScope.push(`${work.name}: ${label}(위계 이름)`);
+      else if (work.activity && node.appliesToActivity.length > 0 && !node.appliesToActivity.includes(work.activity)) offScope.push(`${work.name}: ${label}`);
+    }
+  }
+  check("모든 공종: 권장 대책은 그 작업에 쓰는 대책이거나 작업을 가리지 않는 대책이다(위계 이름뿐인 줄 없음)", controlRowCount > 500 && offScope.length === 0, `줄 ${controlRowCount}, 어긋난 것 ${offScope.length}: ${offScope.slice(0, 5).join(" / ")}`);
+  check("권장 대책 표가 공종마다 다르다 — 서류 종류의 대책 한 벌을 모든 공종에 싣지 않는다", controlTables.size > 40, `서로 다른 표 ${controlTables.size}종`);
+  const noWork = section(await draftText("daily_tbm", {}), CONTROL_HEADING).split("\n").filter((l) => /^\| \d/.test(l));
+  check("작업을 적지 않은 초안은 서류 종류에 이어진 대책을 그대로 싣는다", noWork.length > 0, `${noWork.length}줄`);
+  // 확인 대기 지침 — 현행 여부·본문을 확인하지 못한 지침 노드는 근거로 싣지 않고 따로 알린다
+  const council = await draftText("contractor_safety_council", {});
+  const councilGuides = section(council, "## 적용 KOSHA Guide");
+  check(
+    "협의체 회의록: 확인 대기 지침(Z-26-2022)을 적용 KOSHA Guide 표에 싣지 않고 확인 대기로 알린다",
+    !/^\| Z-26-2022 /m.test(council) && councilGuides.includes("확인 대기 지침 1건(근거로 싣지 않음): Z-26-2022 안전 및 보건에 관한 협의체 구성 및 운영에 관한 지침"),
+    councilGuides.split("\n").filter((l) => l.trim()).slice(0, 4).join(" / ").slice(0, 200),
+  );
+  check("협의체 회의록: 확인 대기 지침을 근거 건수로 세거나 서류의 기반으로 적지 않는다", !/KOSHA Guide 1건 기반/.test(council) && !council.includes("KOSHA Z-26 기반"), council.match(/## 식별된 위험 요소[^\n]*/)?.[0] ?? "");
+  const councilDoclang = (await generateSafetyDocumentTool.handler({ docId: "contractor_safety_council", draft: {}, useProfile: false, format: "doclang" })).content.map((c) => ("text" in c ? c.text : "")).join("\n");
+  check("협의체 회의록: 문서 표준 형식 출력도 같은 안내를 싣는다", councilDoclang.includes("확인 대기 지침 1건(근거로 싣지 않음): Z-26-2022") && !/<cell[^>]*>\s*Z-26-2022\s*<\/cell>/.test(councilDoclang));
+  const guideNodeDir = resolve(ONTOLOGY, "graph/nodes/kosha_guides");
+  const unmarked = readdirSync(guideNodeDir).filter((f) => {
+    const n = JSON.parse(readFileSync(resolve(guideNodeDir, f), "utf-8")) as { verificationStatus?: string; _meta?: { createdBy?: string } };
+    return !n.verificationStatus || /placeholder/i.test(n._meta?.createdBy ?? "");
+  });
+  check("자동으로 만든 임시 지침 노드가 검증 상태 없이 남아 있지 않다", unmarked.length === 0, unmarked.join(", "));
   const formwork = await draftText("ad_hoc_risk_assessment", { workName: "거푸집 동바리 해체", workConditions: ["강풍"] });
   const guides = section(formwork, "## 적용 KOSHA Guide");
   const PROCESS_GUIDES = ["C-C-22-2026", "C-C-37-2026", "X-78-2018", "E-179-2020", "E-G-17-2026"];

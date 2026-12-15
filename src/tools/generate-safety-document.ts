@@ -41,8 +41,12 @@ import { findSecondNamedWork, getWorkSteps, pickFocusSteps, stepNameHasWord, ste
 import { resolveWorkConditions, resolveConditionsByIri, RULE_SCOPE, type ResolvedCondition } from "../lib/work-conditions.js";
 import { applyInputMigrations, readInputMigrations } from "../lib/input-migrations.js";
 import { fieldDetailTable } from "../lib/field-detail.js";
-import { conditionRuleLine, mergeConditionMeasures, CONDITION_MEASURES_TITLE, CONTROL_GENERAL_NOTE, CONTROL_TABLE_HEADERS, CONTROL_TIER_LABELS, HAZARD_TABLE_HEADERS, HAZARDS_UNDECIDED_TEXT, hazardCategoryLabel, hazardSectionTitle, koshaGuideRows, legalExcerpt, META_TABLE_TITLE, numberedSections, sectionHeadingWithSource, resolveDraftFieldValue, serializeSafetyDocumentToDoclang, workConditionRows, type SafetyDocumentDoclangInput, type WorkConditionMeasures, type WorkStepTable } from "../lib/doclang-serializer.js";
+import { conditionRuleLine, mergeConditionMeasures, pendingGuideNote, CONDITION_MEASURES_TITLE, CONTROL_GENERAL_NOTE, CONTROL_TABLE_HEADERS, CONTROL_TIER_LABELS, HAZARD_TABLE_HEADERS, HAZARDS_UNDECIDED_TEXT, hazardCategoryLabel, hazardSectionTitle, koshaGuideRows, legalExcerpt, META_TABLE_TITLE, numberedSections, sectionHeadingWithSource, resolveDraftFieldValue, serializeSafetyDocumentToDoclang, workConditionRows, type SafetyDocumentDoclangInput, type WorkConditionMeasures, type WorkStepTable } from "../lib/doclang-serializer.js";
 
+/** 지침 노드를 근거로 실어도 되는 검증 상태 — 그 밖(확인 대기·임시·상태 없음)은 근거로 싣지 않고 따로 알린다 */
+const GUIDE_CONFIRMED_STATUSES: readonly string[] = ["verified", "kosha_verified", "kosha_live_verified"];
+/** 위계 단계 이름뿐인 대책 노드의 분류 값 (노드 _meta.category) */
+const CONTROL_TIER_NODE_CATEGORY = "eric_pp_hierarchy";
 /** 작업 단계별 표에서 한 줄(단계·재해유형)에 적는 근거 수 */
 /** 서류에 싣는 별표 본문 상한 — 작업계획서의 별표 4 처럼 그 서류가 갖출 항목 목록이면 잘리지 않게 */
 const ANNEX_BODY_MAX_CHARS = 2000;
@@ -108,19 +112,22 @@ interface KoshaGuideInfo {
   iri: string;
   guideNo: string;
   title: string;
+  /** 현행 여부나 본문을 확인하지 못한 지침 노드 — 근거로 싣지 않고 따로 알린다 */
+  pending?: boolean;
 }
 
 async function loadKoshaGuides(iris: string[]): Promise<KoshaGuideInfo[]> {
   const out: KoshaGuideInfo[] = [];
   for (const iri of iris) {
     const node = (await getNode(iri)) as
-      | (AnyNode & { _meta?: { guideNo?: string }; title?: string; label?: string })
+      | (AnyNode & { _meta?: { guideNo?: string }; title?: string; label?: string; verificationStatus?: string })
       | undefined;
     if (!node) continue;
     out.push({
       iri,
       guideNo: String(node._meta?.guideNo ?? iri.split("/").pop() ?? ""),
       title: String(node.title ?? node.label ?? renderIri(iri) ?? iri),
+      ...(GUIDE_CONFIRMED_STATUSES.includes(String(node.verificationStatus ?? "")) ? {} : { pending: true }),
     });
   }
   return out;
@@ -169,6 +176,84 @@ async function loadControls(
   }
   out.sort((a, b) => a.ericLevel - b.ericLevel);
   return out;
+}
+
+/** 대책 노드가 스스로 밝힌 쓰임 */
+interface ControlUse {
+  /** 어느 작업에서 쓰는 대책인가 (비어 있으면 작업을 가리지 않는 대책) */
+  activities: string[];
+  /** 대책이 아니라 위계 단계 이름뿐인 노드인가 ("Eliminate (제거)" 등 — 표의 우선순위 칸이 이미 싣는다) */
+  tierName: boolean;
+}
+
+async function controlUse(controlIri: string): Promise<ControlUse> {
+  const node = (await getNode(controlIri)) as (AnyNode & { appliesToActivity?: string[]; _meta?: { category?: string } }) | undefined;
+  return { activities: node?.appliesToActivity ?? [], tierName: node?._meta?.category === CONTROL_TIER_NODE_CATEGORY };
+}
+
+/**
+ * 작업을 짚은 서류의 권장 대책 후보 — 서류 종류의 안내서에 이어진 대책에 그 작업의 위험요인에 이어진 대책을 더하고,
+ * 대책 노드가 밝힌 쓰임으로 가려 순서를 정한다.
+ *   · 다른 작업의 대책(쓰임에 이 작업이 없는 것)과 위계 단계 이름뿐인 노드는 싣지 않는다 — 굴착의 흙막이 지보공을 철골작업에 싣지 않는다
+ *   · 위계마다 이 작업에 쓰는 대책을 먼저, 작업을 가리지 않는 대책을 그 뒤에 싣는다
+ *   · 같은 묶음 안에서는 작업 단계에 자주 나오는 위험요인의 대책부터 위험요인마다 고르게 돌아가며 싣는다(횟수 ÷ (이미 실은 수 + 1) 이 큰 쪽)
+ * 서류에 직접 이어 둔 대책(서류 종류의 대책)은 가리지 않고 맨 앞에 둔다. 공종의 작업 분류를 모르면 쓰임으로 가리지 않는다.
+ */
+async function controlsForWork(
+  controls: ControlInfo[],
+  hazards: HazardInfo[],
+  hazardCounts: Record<string, number>,
+  workActivities: string[],
+  docControlIris: Set<string>,
+): Promise<ControlInfo[]> {
+  const all = [...controls];
+  const seen = new Set(all.map((c) => c.iri));
+  for (const h of hazards) {
+    for (const cIri of h.mitigatedBy) await appendControl(cIri, seen, all);
+  }
+  const use = new Map<string, ControlUse>();
+  for (const c of all) use.set(c.iri, await controlUse(c.iri));
+  const known = workActivities.length > 0;
+  const forThisWork = (iri: string): boolean => known && (use.get(iri)?.activities ?? []).some((a) => workActivities.includes(a));
+  const forAnyWork = (iri: string): boolean => !known || (use.get(iri)?.activities ?? []).length === 0;
+  const byIri = new Map(all.map((c) => [c.iri, c]));
+
+  const ranked = all.filter((c) => docControlIris.has(c.iri));
+  const taken = new Set(ranked.map((c) => c.iri));
+  const tiers = [...new Set(all.map((c) => c.ericLevel))].sort((a, b) => a - b);
+  for (const tier of tiers) {
+    for (const fits of [forThisWork, forAnyWork]) {
+      const queues = hazards.map((h, order) => ({
+        order,
+        weight: hazardCounts[h.iri] ?? 1,
+        list: h.mitigatedBy.filter((iri) => byIri.get(iri)?.ericLevel === tier && !use.get(iri)?.tierName && fits(iri)),
+        used: 0,
+      }));
+      for (;;) {
+        let best: (typeof queues)[number] | undefined;
+        for (const q of queues) {
+          q.list = q.list.filter((iri) => !taken.has(iri));
+          if (q.list.length === 0) continue;
+          const score = q.weight / (q.used + 1);
+          const bestScore = best ? best.weight / (best.used + 1) : -1;
+          // 점수가 같으면 아직 덜 실은 위험요인, 그다음 먼저 나온 위험요인
+          if (!best || score > bestScore || (score === bestScore && (q.used < best.used || (q.used === best.used && q.order < best.order)))) best = q;
+        }
+        if (!best) break;
+        const iri = best.list[0];
+        taken.add(iri);
+        ranked.push(byIri.get(iri)!);
+        best.used++;
+      }
+    }
+  }
+  // 위험요인에 이어지지 않은 후보(서류 종류의 안내서에서 온 것) — 이 작업에 쓰거나 작업을 가리지 않는 것만 남긴다
+  for (const c of all) {
+    if (taken.has(c.iri) || use.get(c.iri)?.tierName) continue;
+    const linkedToHazard = hazards.some((h) => h.mitigatedBy.includes(c.iri));
+    if (!linkedToHazard && (forThisWork(c.iri) || forAnyWork(c.iri))) ranked.push(c);
+  }
+  return ranked.sort((a, b) => a.ericLevel - b.ericLevel);
 }
 
 interface HazardInfo {
@@ -578,6 +663,7 @@ async function renderGeneric(
   hazardsUndecided = false,
   // 서류에 이어진 작업 조건의 조치 — 작업명이 없어도 싣는다
   documentConditions: WorkConditionMeasures[] = [],
+  pendingGuides: KoshaGuideInfo[] = [],
 ): Promise<string> {
   const d = (input.draft ?? {}) as Record<string, any>;
   const sections = doc.sections && doc.sections.length > 0 ? doc.sections : buildSectionsFromRequiredFields(doc);
@@ -781,6 +867,11 @@ async function renderGeneric(
     for (const r of guideTable.rows.slice(0, KOSHA_LIST_MAX)) lines.push(`| ${r.join(" | ")} |`);
     if (guideTable.rows.length > KOSHA_LIST_MAX) lines.push(`| ... | (외 ${guideTable.rows.length - KOSHA_LIST_MAX}건) |${guideTable.headers.slice(2).map(() => " |").join("")}`);
   }
+  const pendingNote = pendingGuideNote(pendingGuides);
+  if (pendingNote) {
+    lines.push("");
+    lines.push(`> ${pendingNote}`);
+  }
   lines.push("");
 
   // 법령 근거 — v0.8: IRI 가독 변환 + 본문 발췌
@@ -855,6 +946,8 @@ interface DocumentRenderContext {
   hazardsUndecided?: boolean;
   /** 서류에 이어진 작업 조건의 조치 (없으면 빈 목록) */
   documentConditions: WorkConditionMeasures[];
+  /** 서류에 이어져 있으나 현행 여부·본문을 확인하지 못한 지침 (근거로 싣지 않는다) */
+  pendingGuides: KoshaGuideInfo[];
 }
 
 /**
@@ -864,7 +957,7 @@ interface DocumentRenderContext {
 async function workConditionMeasures(
   draft: Record<string, unknown>,
   workName: string,
-  work: { iri?: string; activity?: string },
+  works: Array<{ iri?: string; activity?: string }>,
 ): Promise<WorkConditionMeasures[]> {
   const texts = [workName];
   for (const key of CONDITION_DRAFT_KEYS) {
@@ -872,7 +965,7 @@ async function workConditionMeasures(
     if (typeof v === "string" && v.trim()) texts.push(v);
     else if (Array.isArray(v)) texts.push(...v.filter((x): x is string => typeof x === "string" && x.trim().length > 0));
   }
-  const { conditions } = await resolveWorkConditions(texts, { iri: work.iri, activity: work.activity });
+  const { conditions } = await resolveWorkConditions(texts, works.map((w) => ({ iri: w.iri, activity: w.activity })));
   return toConditionMeasures(conditions);
 }
 
@@ -977,7 +1070,7 @@ async function buildWorkStepTable(
   // (틀린 공종의 단계표는 없는 것보다 해롭다). 작업 조건 조치는 공종과 상관없이 싣는다.
   const tied = found?.result.weakMatch && found.result.tiedWith?.length ? [found.result.work, ...found.result.tiedWith] : null;
   if (!found || tied) {
-    const conditions = await workConditionMeasures(draft, workName, {});
+    const conditions = await workConditionMeasures(draft, workName, []);
     // 조건 조치가 없어도 구획을 만든다 — 공종을 못 찾았다는 사실을 적고, 서류 종류의 예시 위험을 이 작업의 위험처럼 싣지 않게
     const guides = await citedGuides(conditions.flatMap((c) => c.rules.map((r) => r.basis)));
     return {
@@ -996,7 +1089,8 @@ async function buildWorkStepTable(
   const secondFound = await findSecondNamedWork(workName, found.result, found.otherCandidates);
   const second = secondFound ? stepRows(workName, secondFound.result, docId) : null;
   const { focus, narrowed, ordered } = first;
-  const conditions = await workConditionMeasures(draft, workName, found.result);
+  // 조건별 조치는 인식한 공종 모두를 기준으로 가린다 — 첫 공종만 보면 둘째 공종을 가리키는 조치(철골작업의 풍속 제한 등)가 빠진다
+  const conditions = await workConditionMeasures(draft, workName, secondFound ? [found.result, secondFound.result] : [found.result]);
   // 두 공종이면 단계 칸에 공종 이름을 붙여 어느 공종의 단계인지 보이게 한다
   const rows: WorkStepTable["rows"] = second
     ? [
@@ -1008,6 +1102,7 @@ async function buildWorkStepTable(
   const notices = (found.result.relatedNotices ?? [])
     .map((n) => `${n.law}${n.articles.length > 0 ? ` ${n.articles.map((x) => x.ref.split(" ").pop()).join("·")}` : ""}`)
     .join(", ");
+  const stepHazardIris = [...ordered, ...(second?.ordered ?? [])].flatMap((s) => s.hazards.map((h) => h.hazard).filter((x): x is string => !!x));
   return {
     title: `작업 단계별 위험요인·근거 — ${found.result.work}${secondFound ? ` + ${secondFound.result.work}` : ""}`,
     headers,
@@ -1016,7 +1111,9 @@ async function buildWorkStepTable(
     ...(conditions.length > 0 ? { conditions } : {}),
     ...(guides.length > 0 ? { guides } : {}),
     work: secondFound ? `${found.result.work}·${secondFound.result.work}` : found.result.work,
-    hazardIris: [...new Set([...ordered, ...(second?.ordered ?? [])].flatMap((s) => s.hazards.map((h) => h.hazard).filter((x): x is string => !!x)))],
+    hazardIris: [...new Set(stepHazardIris)],
+    hazardCounts: stepHazardIris.reduce<Record<string, number>>((acc, iri) => ({ ...acc, [iri]: (acc[iri] ?? 0) + 1 }), {}),
+    activities: [found.result.activity, secondFound?.result.activity].filter((x): x is string => !!x),
     notice:
       "공종의 작업 단계별 유해·위험요인과 감소대책을 근거와 함께 정리한 참고 자료입니다(안전보건공단 자료 기반). 현장 조건에 맞는지 확인하고, 여기 없는 위험요인도 추가로 찾아야 합니다. 위험성의 크기(빈도·강도)는 현장에서 판단해 적습니다." +
       (focus.length > 0
@@ -1093,6 +1190,7 @@ async function renderMarkdownOutput(context: DocumentRenderContext): Promise<str
     context.hazardsFromWork,
     context.hazardsUndecided,
     context.documentConditions,
+    context.pendingGuides,
   );
   return (
     renderUsabilityHeader(context.missingRequiredCount, context.otherErrorCount) +
@@ -1128,6 +1226,7 @@ function renderDoclangOutput(context: DocumentRenderContext, canonical = false):
     documentCategory: context.documentCategory,
     workStepTable: context.workStepTable,
     documentConditions: context.documentConditions,
+    pendingGuides: context.pendingGuides,
     missingRequiredCount: context.missingRequiredCount,
     statusText,
     safetyDisclaimer: SAFETY_DISCLAIMER,
@@ -1228,8 +1327,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     }
   }
 
-  // 그래프 추론 — 독립 호출 병렬화
-  const guidedByIris = doc.guidedBy ?? [];
+  // 그래프 추론
   // decision 006 — 문서 성격 판정: 행정성 문서는 위험 폴백 차단(화이트리스트만).
   // 주의: 위험 폴백 결정은 *원본 documentCategory 메타* + docId 패턴만 사용한다.
   // inferCategoryFromDocId(양식 스타일용)는 weekly_joint_inspection 등을 administrative 로
@@ -1237,14 +1335,16 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   const documentCategoryMeta = (doc._meta as { documentCategory?: string } | undefined)?.documentCategory;
   const documentCategory = documentCategoryMeta ?? inferCategoryFromDocId(doc.docId);
   const hazardFallbackAllowed = allowGuideFallback(documentCategoryMeta, doc.docId);
-  const [kosha, hazards] = await Promise.all([
-    loadKoshaGuides(guidedByIris),
-    loadHazards(
-      guidedByIris,
-      (doc as DocumentNode & { hasHazard?: string[] }).hasHazard ?? [],
-      hazardFallbackAllowed,
-    ),
-  ]);
+  // 확인 대기 지침 노드는 근거로 세지 않는다 — 표·건수·위험요인 추론에서 빼고 따로 알린다
+  const linkedGuides = await loadKoshaGuides(doc.guidedBy ?? []);
+  const kosha = linkedGuides.filter((g) => !g.pending);
+  const pendingGuides = linkedGuides.filter((g) => g.pending);
+  const guidedByIris = kosha.map((g) => g.iri);
+  const hazards = await loadHazards(
+    guidedByIris,
+    (doc as DocumentNode & { hasHazard?: string[] }).hasHazard ?? [],
+    hazardFallbackAllowed,
+  );
   const docControlIris = ((doc as DocumentNode & { mitigatedBy?: string[] }).mitigatedBy ?? []);
   const directControlIris = new Set<string>(docControlIris);
   const controls = await loadControls(guidedByIris, Array.from(directControlIris));
@@ -1281,6 +1381,10 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   const workStepTable = await buildWorkStepTable((input.draft ?? {}) as Record<string, unknown>, hazardFallbackSuppressed, input.docId);
   // 작업을 짚었으면 식별된 위험 요소는 서류 종류의 예시가 아니라 그 작업 단계의 재해유형이다
   const workHazards = workStepTable?.hazardIris?.length ? await loadHazards([], workStepTable.hazardIris, false) : [];
+  // 작업을 짚었으면 권장 대책도 그 작업의 위험요인에 이어진 대책에서 고른다 — 서류 종류의 안내서에 없다는 이유로 빠지지 않게(가설전기작업의 절연·접지 등)
+  const renderControls = workHazards.length > 0
+    ? await controlsForWork(controls, workHazards, workStepTable?.hazardCounts ?? {}, workStepTable?.activities ?? [], directControlIris)
+    : controls;
   // 작업명이 있는데 공종을 정하지 못했으면(단계표 행 없음) 서류 종류의 예시 위험을 이 작업의 위험처럼 싣지 않는다
   const hazardsUndecided = !!workStepTable && workStepTable.rows.length === 0;
   const documentConditions = await documentConditionMeasures(doc, (input.draft ?? {}) as Record<string, unknown>);
@@ -1292,7 +1396,8 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     hazards: workHazards.length > 0 ? workHazards : hazardsUndecided ? [] : hazards,
     hazardsFromWork: workHazards.length > 0,
     hazardsUndecided,
-    controls,
+    controls: renderControls,
+    pendingGuides,
     directControlIris,
     legalBodyByIri,
     hazardFallbackSuppressed,

@@ -197,6 +197,10 @@ export interface WorkStepTable {
   work?: string;
   /** 실은 단계의 재해유형 노드 (실은 순서, 한 번씩) — 식별된 위험 요소를 서류 종류의 예시 대신 이것으로 채운다 */
   hazardIris?: string[];
+  /** 재해유형 노드가 실은 단계에 나온 횟수 — 권장 대책을 고를 때 자주 나오는 위험요인의 대책부터 싣는다 */
+  hazardCounts?: Record<string, number>;
+  /** 공종의 작업 분류 (두 공종이면 둘 다) — 권장 대책을 그 작업에 쓰는 대책으로 가린다 */
+  activities?: string[];
 }
 
 /** 위험 요소의 성격(노드 category) — 서류에는 한글로 싣는다 */
@@ -220,7 +224,18 @@ export const HAZARDS_UNDECIDED_TEXT = "작업명으로 공종을 정하지 못�
 /** 식별된 위험 요소 제목 — 작업 단계 자료로 채웠으면 그 출처를, 아니면 서류 종류에 연결된 자료를 적는다 */
 export function hazardSectionTitle(hazardCount: number, suppressed: boolean, guideCount: number, work?: string): string {
   if (work) return `식별된 위험 요소 (${work} 작업 단계 자료 — 재해유형 ${hazardCount}종)`;
-  return hazardCount === 0 && suppressed ? "식별된 위험 요소" : `식별된 위험 요소 (그래프 추론 — KOSHA Guide ${guideCount}건 기반)`;
+  if (hazardCount === 0 && suppressed) return "식별된 위험 요소";
+  // 근거로 실은 지침이 없으면 지침 건수를 내세우지 않는다 (서류에 이어 둔 위험 요소만 싣는 경우)
+  return guideCount > 0 ? `식별된 위험 요소 (그래프 추론 — KOSHA Guide ${guideCount}건 기반)` : "식별된 위험 요소 (서류 종류에 이어 둔 위험 요소)";
+}
+
+/**
+ * 확인 대기 지침 안내 한 줄 — 서류에 이어져 있으나 현행 여부·본문을 확인하지 못한 지침은 "적용 KOSHA Guide" 에 싣지 않고 이 줄로 알린다.
+ * 없으면 빈 글자.
+ */
+export function pendingGuideNote(guides: Array<{ guideNo: string; title: string }> = []): string {
+  if (guides.length === 0) return "";
+  return `확인 대기 지침 ${guides.length}건(근거로 싣지 않음): ${guides.map((g) => `${g.guideNo} ${g.title}`).join(", ")} — 현행 여부와 본문을 확인하지 못했습니다. 공단 포털에서 확인한 뒤 참고하세요.`;
 }
 
 /** 적용 KOSHA Guide 표의 연결 칸 — 이 작업의 근거로 인용한 지침과 서류 종류에 연결된 지침을 가른다 */
@@ -273,6 +288,8 @@ export interface SafetyDocumentDoclangInput {
   sections: DocumentSection[];
   kosha: DoclangKoshaGuideInfo[];
   hazards: DoclangHazardInfo[];
+  /** 서류에 이어져 있으나 현행 여부·본문을 확인하지 못한 지침 — 표에 싣지 않고 안내 한 줄로 알린다 */
+  pendingGuides?: Array<{ guideNo: string; title: string }>;
   /** hazards 를 작업 단계 자료(workStepTable.hazardIris)로 채웠는가 */
   hazardsFromWork?: boolean;
   /** 작업명은 있으나 공종을 정하지 못해 hazards 를 비웠는가 */
@@ -818,14 +835,16 @@ function renderControls(input: SafetyDocumentDoclangInput): string {
 
 function renderKosha(input: SafetyDocumentDoclangInput): string {
   const { headers, rows } = koshaGuideRows(input.kosha, input.workStepTable?.guides);
+  const pendingNote = pendingGuideNote(input.pendingGuides);
   if (rows.length === 0) {
-    if (input.canonical) return "";
-    return [heading(2, "적용 KOSHA Guide (0건)"), textElement("(매핑된 KOSHA Guide 없음)")].join("\n");
+    if (input.canonical) return pendingNote ? [heading(2, "적용 KOSHA Guide (0건)"), textElement(pendingNote)].join("\n") : "";
+    return [heading(2, "적용 KOSHA Guide (0건)"), textElement("(매핑된 KOSHA Guide 없음)"), ...(pendingNote ? [textElement(pendingNote)] : [])].join("\n");
   }
   const more = rows.length > KOSHA_ROWS_MAX ? [["...", `(외 ${rows.length - KOSHA_ROWS_MAX}건)`, ...headers.slice(2).map(() => "")]] : [];
   return [
     heading(2, `적용 KOSHA Guide (${rows.length}건)`),
     simpleTable(input.canonical ? `적용 KOSHA Guide (${rows.length}건)` : "적용 KOSHA Guide", headers, [...rows.slice(0, KOSHA_ROWS_MAX), ...more]),
+    ...(pendingNote ? [textElement(pendingNote)] : []),
   ].join("\n");
 }
 

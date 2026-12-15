@@ -31,6 +31,12 @@ const NOT_COVERED_CONDITIONS: { names: string[]; reason: string }[] = [
 export const WORK_CONDITIONS_NOTICE =
   "조건별 조치 문장은 법령·KOSHA Guide 원문을 그대로 옮긴 것입니다. 법령 조치는 의무, KOSHA Guide 조치는 권고입니다. 어느 작업에 해당하는지는 조문이 그 작업을 직접 가리키는 경우에만 표시했습니다.";
 
+/** 조치가 가리키는 작업인지 가릴 때 쓰는 공종 — 공종 노드와 그 공종의 작업 분류 */
+export interface WorkRef {
+  iri?: string;
+  activity?: string;
+}
+
 interface ConditionRuleNode {
   requirement: string;
   basisArticle?: string;
@@ -130,14 +136,16 @@ async function basisLabel(rule: ConditionRuleNode): Promise<{ label: string; iri
  */
 export async function resolveWorkConditions(
   inputs: string[],
-  work?: { iri?: string; activity?: string },
+  work?: WorkRef | WorkRef[],
 ): Promise<{ conditions: ResolvedCondition[]; unmatched: string[]; notCovered: { input: string; reason: string }[] }> {
   const conds = await loadConditions();
   const out: ResolvedCondition[] = [];
   const unmatched: string[] = [];
   const notCovered: { input: string; reason: string }[] = [];
   const seen = new Set<string>();
-  const targets = new Set([work?.iri, work?.activity].filter((x): x is string => Boolean(x)));
+  // 함께 하는 공종이 여럿이면 어느 한 공종을 가리키는 조치도 "이 작업에 해당"이다 (조치는 조건마다 한 번만 싣는다)
+  const works = work === undefined ? [] : Array.isArray(work) ? work : [work];
+  const targets = new Set(works.flatMap((w) => [w.iri, w.activity]).filter((x): x is string => Boolean(x)));
   for (const raw of inputs) {
     const input = raw.trim();
     if (!input) continue;
