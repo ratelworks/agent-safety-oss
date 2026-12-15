@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="778" viewBox="0 0 540 778" role="img" aria-labelledby="title desc">
+  <title id="title">안전문서 자동작성 흐름</title>
+  <desc id="desc">작업 정보를 입력하면 양식과 근거를 조회해 초안을 작성하고 검사합니다. 빠진 정보를 입력해 다시 검토하고, 담당자가 현장과 대조해 보관합니다.</desc>
+  <rect width="100%" height="100%" fill="#0c273e"/>
+  <!-- 진행 방향은 화살촉과 몸통이 하나인 닫힌 경로다. -->
+  <g id="next" fill="#5cdbcb">
+    <path transform="translate(100 154)" d="M-2.6 3a2.6 2.6 0 0 1 5.2 0V17h6.5q2.1 0 1 1.9L1.5 31q-1.5 2-3 0l-8.6-12.1Q-11.3 17-9 17h6.4Z"/>
+    <path transform="translate(100 321)" d="M-2.6 3a2.6 2.6 0 0 1 5.2 0V17h6.5q2.1 0 1 1.9L1.5 31q-1.5 2-3 0l-8.6-12.1Q-11.3 17-9 17h6.4Z"/>
+    <path transform="translate(100 488)" d="M-2.6 3a2.6 2.6 0 0 1 5.2 0V17h6.5q2.1 0 1 1.9L1.5 31q-1.5 2-3 0l-8.6-12.1Q-11.3 17-9 17h6.4Z"/>
+  </g>
+  <!-- 작업 정보 입력 -->
+  <g transform="translate(100 86) scale(.65)">
+    <circle r="91" fill="#21465b"/>
+    <g transform="translate(-80 -75)" stroke="#0b3348" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <g transform="rotate(-6 66 77)">
+        <rect x="17" y="15" width="103" height="120" rx="11" fill="#137872"/>
+        <rect x="25" y="24" width="87" height="102" rx="6" fill="#f6fbf9"/>
+        <path d="M40 42h50M40 55h30" stroke="#407385" stroke-width="6"/>
+        <path fill="#fdcf43" d="M71 78c0 16-18 33-18 33S34 94 34 78a18.5 18.5 0 0 1 37 0Z"/>
+        <circle cx="52.5" cy="78" r="6" fill="#fffbeb" stroke-width="3"/>
+      </g>
+      <g transform="rotate(37 111 81)">
+        <path d="M99 32h25v88l-12 22-13-22Z" fill="#ffcc39"/>
+        <rect x="99" y="23" width="25" height="24" rx="5" fill="#44cabc"/>
+        <path d="M104 117h16l-8 18Z" fill="#ffefc8" stroke="none"/>
+        <path d="M111 53v56" stroke="#ffe897" stroke-width="5"/>
+        <path d="M99 116h25m-24-58h24"/>
+      </g>
+    </g>
+  </g>
+  <!-- 양식·근거 조회 -->
+  <g transform="translate(100 253) scale(.65)">
+    <circle r="91" fill="#21465b"/>
+    <g transform="translate(-80 -75)" stroke="#0b3348" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path fill="#1da597" d="M12 35Q40 21 80 40q38-19 68-5v94q-32-12-68 4-37-16-68-4Z"/>
+      <path fill="#f7fcfa" d="M18 25q31-11 62 5 35-16 62-5v91q-30-10-62 6-32-16-62-6Z"/>
+      <path d="M80 30v92" stroke="#71949c" stroke-width="3"/>
+      <path d="M33 47q16-3 31 2m-31 14q16-3 31 2m-31 14q16-3 24 1m-24 15q15-3 24 1m37-47q14-5 32-3" stroke="#5f818c" stroke-width="5"/>
+      <path fill="#ffcb33" d="M39 19V8h21v32l-10-8-11 8Z"/>
+      <path stroke="#0c3246" stroke-width="20" d="m120 109 25 26"/>
+      <path stroke="#ffcb33" stroke-width="10" d="m120 109 25 26"/>
+      <circle cx="97" cy="86" r="34" fill="#5bd4bd"/>
+      <circle cx="97" cy="86" r="24.5" fill="#eafff7" stroke-width="3"/>
+      <path d="M85 86h24m-24 10h15" stroke="#146d64" stroke-width="5"/>
+    </g>
+  </g>
+  <!-- 초안 작성·검사 -->
+  <g transform="translate(100 420) scale(.65)">
+    <circle r="91" fill="#21465b"/>
+    <g transform="translate(-80 -75)" stroke="#0b3348" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <rect x="19" y="24" width="100" height="117" rx="9" fill="#38b9af" transform="rotate(-6 69 82)"/>
+      <path fill="#f6fbf9" d="M42 10h63l27 26v89q0 7-7 7H42q-7 0-7-7V17q0-7 7-7Z"/>
+      <path d="M105 11v25h26" fill="#a7dcd9"/>
+      <path d="M51 32h35" stroke-width="8"/>
+      <path d="m50 57 5 5 9-12m-14 29 5 5 9-12" stroke="#0c8477" stroke-width="6"/>
+      <path d="M76 57h37M76 79h37" stroke="#5d818d" stroke-width="6"/>
+      <path d="M50 102h38" stroke="#b57817" stroke-width="5" stroke-dasharray="2 8"/>
+      <circle cx="122" cy="115" r="30" fill="#ffcb33"/>
+      <path d="M122 99v17m0 13v1" stroke-width="8"/>
+    </g>
+  </g>
+  <!-- 담당자 검토 -->
+  <g transform="translate(100 587) scale(.65)">
+    <circle r="91" fill="#21465b"/>
+    <g transform="translate(-80 -75)" stroke="#0b3348" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path fill="#ffcc42" d="M15 140v-13q0-27 31-34h45q30 8 30 34v13Z"/>
+      <path fill="#f8f7e9" d="M48 94l20 37 20-37-8-8H56Z"/>
+      <path fill="#0c857d" d="m32 100 14-5 12 45H40Zm54-5 15 5-8 40H76Z"/>
+      <path d="M36 61q-8-2-8 7 0 10 11 12 10 23 28 23 20 0 30-23 11-3 10-13 0-7-9-6V44H36Z" fill="#ffe2bc"/>
+      <path d="M52 66v3m29-3v3" stroke-width="6"/>
+      <path d="M60 84q6 5 13 0" stroke-width="4"/>
+      <path fill="#ffcf39" d="M25 47q0-37 42-37 40 0 41 37Z"/>
+      <path fill="#ffda57" d="m57 34-2-23q0-7 11-7t11 7l-2 23"/>
+      <rect x="17" y="43" width="99" height="13" rx="6" fill="#ffcf39"/>
+      <g transform="rotate(9 119 111)">
+        <rect x="93" y="76" width="55" height="68" rx="7" fill="#f7fbf8"/>
+        <rect x="108" y="70" width="24" height="13" rx="4" fill="#a8d5d4" stroke-width="4"/>
+        <path d="m107 111 10 10 17-22" stroke="#0a8071" stroke-width="8"/>
+      </g>
+    </g>
+  </g>
+  <!-- 빠진 내용은 보완 후 다시 검사 -->
+  <g id="retry" fill="none" stroke="#ffd45b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M100 664v4a26 26 0 0 0 26 26h10M460 694h16a30 30 0 0 0 30-30v-10M506 114a28 28 0 0 0-28-28h-21M445 420h61"/>
+    <path d="M136 694H460M506 654V114" stroke-dasharray="8 10" stroke-dashoffset="4"/>
+    <circle cx="100" cy="664" r="3.5" fill="#ffd45b"/>
+    <circle cx="445" cy="420" r="3.5" fill="#ffd45b"/>
+    <path fill="#ffd45b" stroke="none" d="M458 77q0-2.4-2.2-1l-14 8.5q-2.2 1.5 0 3l14 8.5q2.2 1.4 2.2-1Z"/>
+  </g>
+  <g font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif" text-anchor="start" letter-spacing="-1">
+    <g transform="translate(190 83)">
+      <text fill="#ffffff" font-weight="800" font-size="33">작업 정보 입력</text>
+      <text y="39" fill="#c4e5e7" font-weight="500" font-size="26">작업명·위치·인원</text>
+    </g>
+    <g transform="translate(190 250)">
+      <text fill="#ffffff" font-weight="800" font-size="33">양식·근거 조회</text>
+      <text y="39" fill="#c4e5e7" font-weight="500" font-size="26">법령·기술지침</text>
+    </g>
+    <g transform="translate(190 417)">
+      <text fill="#ffffff" font-weight="800" font-size="33">초안 작성·검사</text>
+      <text y="39" fill="#c4e5e7" font-weight="500" font-size="26">필수 항목·인용 조문</text>
+    </g>
+    <g transform="translate(190 584)">
+      <text fill="#ffffff" font-weight="800" font-size="33">담당자 검토</text>
+      <text y="39" fill="#c4e5e7" font-weight="500" font-size="26">현장과 대조 후 보관</text>
+    </g>
+    <text fill="#ffd45b" font-weight="700" text-anchor="middle" x="270" y="750" font-size="30">빠진 항목을 보완하고 다시 검토</text>
+  </g>
+</svg>
