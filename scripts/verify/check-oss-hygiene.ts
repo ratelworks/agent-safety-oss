@@ -38,7 +38,7 @@ const DOC_EXTENSION = ".md";
 import {
   INTERNAL_TERMS,
   INTERNAL_PATHS,
-  PERSONAL_EMAIL,
+  PERSONAL_EMAIL_RE,
   BIZ_NUMBER_RE,
   CORP_NUMBER_RE,
   PLACEHOLDER_PATTERNS,
@@ -112,12 +112,13 @@ function scanFile(file: string): void {
     }
 
     // 3-a) 개인 이메일
-    if (line.includes(PERSONAL_EMAIL)) {
+    const emailMatch = line.match(PERSONAL_EMAIL_RE);
+    if (emailMatch) {
       violations.push({
         category: "pii",
         file: rel,
         line: lineNo,
-        found: PERSONAL_EMAIL,
+        found: emailMatch[0],
         hint: "개인 이메일 노출. 회사 공식 이메일(alphamale@ratelworks.co.kr) 로 대체.",
       });
     }

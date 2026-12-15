@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import {
   INTERNAL_TERMS,
   INTERNAL_PATHS,
-  PERSONAL_EMAIL,
+  PERSONAL_EMAIL_RE,
   BIZ_NUMBER_RE,
   CORP_NUMBER_RE,
   PLACEHOLDER_PATTERNS,
@@ -121,7 +121,7 @@ sectionForScan.forEach((line, idx) => {
       errors.push(`L${lineNo}: 내부 경로 "${p}" 노출`);
     }
   }
-  if (line.includes(PERSONAL_EMAIL)) {
+  if (PERSONAL_EMAIL_RE.test(line)) {
     errors.push(`L${lineNo}: 개인 이메일 노출`);
   }
   for (const re of [BIZ_NUMBER_RE, CORP_NUMBER_RE]) {
