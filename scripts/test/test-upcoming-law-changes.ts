@@ -32,6 +32,8 @@ const PROMULGATION = /^(법률|대통령령|[가-힣]+령) 제\d+호$/;
 /** 어느 시행예정 판보다도 앞선 날과 뒤선 날 — 날짜 경계를 볼 때 쓴다 */
 const LONG_BEFORE = "2000-01-01";
 const LONG_AFTER = "2999-12-31";
+/** 조문 조회 도구가 받는 법령 코드 — 조문 주소의 법령 열쇠별 */
+const LAW_CODE: Record<string, string> = { 산안법: "osha", 산안법시행령: "osha-decree", 산안법시행규칙: "osha-rule", 기준규칙: "osha-standard", 중처법: "severe-accident" };
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -162,6 +164,21 @@ async function main(): Promise<void> {
     check("그 조문의 시행일이 지나면 「수록본에 아직 없는 조문」 으로 답한다", Boolean(late) && textOf(late!).includes("수록본에 아직 없는 조문 (시행일 지남)") && !textOf(late!).includes("현행 의무의 근거로 인용하지 마세요"));
     const viaToolNew = await getSafetyLawArticleTool.handler({ ref, fieldMeasures: "none" });
     check("get_safety_law_article 이 시행 전 조문을 「조회 실패」 로 내지 않는다", !textOf(viaToolNew).includes("조문 조회 실패") && (viaToolNew.structuredContent as { upcomingOnly?: boolean }).upcomingOnly === true);
+  }
+  // 법령명 없이 조 번호와 법령 코드만 준 호출 — 조문 노드와 시행예정 표에서 찾는 경로도 법령 코드를 따른다
+  const codedNew = table.changes.find((c) => c.kind === "신설" && c.target.split(":")[1] in LAW_CODE);
+  if (codedNew) {
+    const [, law, num] = codedNew.target.split(":");
+    const byCode = await getSafetyLawArticleTool.handler({ ref: `§${num}`, lawCode: LAW_CODE[law], fieldMeasures: "none" });
+    check("법령 코드와 조 번호만으로도 시행 전 조문을 답한다", (byCode.structuredContent as { upcomingOnly?: boolean }).upcomingOnly === true && !textOf(byCode).includes("조문 조회 실패"));
+    const bare = await getSafetyLawArticleTool.handler({ ref: `§${num}`, fieldMeasures: "none" });
+    check("법령명도 법령 코드도 없으면 시행 전 조문으로 답하지 않는다", (bare.structuredContent as { upcomingOnly?: boolean }).upcomingOnly === undefined);
+  }
+  const codedOld = table.changes.find((c) => c.kind === "개정" && c.target.startsWith("art:") && c.target.split(":")[1] in LAW_CODE);
+  if (codedOld) {
+    const [, law, num] = codedOld.target.split(":");
+    const byCode = await getSafetyLawArticleTool.handler({ ref: `§${num}`, lawCode: LAW_CODE[law], fieldMeasures: "none" });
+    check("법령 코드와 조 번호만으로 조회한 조문에도 시행예정 구역이 붙는다", (byCode.structuredContent as { found: boolean }).found === true && textOf(byCode).includes("## 시행예정 개정"));
   }
   const none = await getSafetyLawArticleTool.handler({ ref: `${amended.name} 제9999조`, fieldMeasures: "none" });
   check("없는 조문은 여전히 조회 실패다", (none.structuredContent as { found: boolean; upcomingOnly?: boolean }).found === false && (none.structuredContent as { upcomingOnly?: boolean }).upcomingOnly === undefined);

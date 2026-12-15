@@ -262,6 +262,15 @@ async function findNoticeArticle(ref: string, mode: FieldMeasureMode): Promise<M
   };
 }
 
+/** ref 에 법령명이 없고 법령 코드를 받았으면 그 법령의 약칭을 앞에 붙인다 — 조문 노드와 시행예정 표에서 찾는 경로는 법령명으로 법령을 가린다 */
+function refWithLaw(ref: string, lawCode?: string): string {
+  if (!lawCode) return ref;
+  const m = ref.trim().match(NOTICE_REF_PATTERN);
+  if (!m || m[1].trim()) return ref;
+  const law = listLaws().find((l) => l.code === lawCode);
+  return law ? `${law.shortName} ${ref.trim()}` : ref;
+}
+
 async function handler(rawInput: unknown): Promise<McpToolResult> {
   const input: Input = inputSchema.parse(rawInput ?? {});
 
@@ -269,10 +278,11 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
 
   // 본문 파일로 수록하지 않고 조문 노드로만 가진 고시·지침은 노드에서 찾는다
   if (!article) {
-    const fromGraph = await findNoticeArticle(input.ref, input.fieldMeasures);
+    const named = refWithLaw(input.ref, input.lawCode);
+    const fromGraph = await findNoticeArticle(named, input.fieldMeasures);
     if (fromGraph) return fromGraph;
     // 현행 법령에는 없지만 시행예정 개정으로 새로 생기는 조문
-    const upcomingOnly = await findUpcomingOnlyArticle(input.ref);
+    const upcomingOnly = await findUpcomingOnlyArticle(named);
     if (upcomingOnly) return upcomingOnly;
   }
 
