@@ -11,6 +11,7 @@ import { getNode } from "../lib/graph-nodes-loader.js";
 import { findMeasuresCiting, CONTROL_LEVEL_LABEL, type FieldMeasure } from "../lib/field-measures.js";
 import { findSupplementsFor, type SupplementForArticle } from "../lib/supplements.js";
 import { findKoshaMediaFor, type KoshaMedia } from "../lib/kosha-media.js";
+import { findUpcomingChangesFor, loadUpcomingLawChangeTable, type UpcomingChange } from "../lib/upcoming-law-changes.js";
 
 // 파일 최상단 상수 — 특정 조문 원문 조회
 /** 법률인 법령 키 — 시행령·시행규칙·규칙(regulation)과 구분한다. 조문 노드의 법령 종류 표기는 일부가 섞여 있어 키로 가른다 */
@@ -32,6 +33,75 @@ const MAX_SUPPLEMENTS_SHOWN = 6;
 const SUPPLEMENT_TEXT_CHARS = 220;
 /** 조문 응답에 보여 줄 공단 연관 자료 수 */
 const MAX_MEDIA_SHOWN = 8;
+/** 시행예정 개정 하나에서 보여 줄 달라지는 줄 수와 줄 길이 — 넘으면 줄인 건수를 적는다 (전체는 structuredContent 에) */
+const MAX_UPCOMING_LINES = 8;
+const UPCOMING_LINE_CHARS = 300;
+
+/** 달라지는 줄 묶음 — 줄 수와 줄 길이를 줄여서 */
+function upcomingLines(label: string, lines: string[]): string[] {
+  if (lines.length === 0) return [];
+  const shown = lines.slice(0, MAX_UPCOMING_LINES).map((l) => `  - ${l.length > UPCOMING_LINE_CHARS ? `${l.slice(0, UPCOMING_LINE_CHARS)}…` : l}`);
+  return [`- ${label}`, ...shown, ...(lines.length > MAX_UPCOMING_LINES ? [`  - … 외 ${lines.length - MAX_UPCOMING_LINES}줄 (전체는 structuredContent.upcomingChanges)`] : [])];
+}
+
+/** 시행예정 개정 하나 — 시행일·공포번호, 달라지는 줄, 부칙의 시행일 조 */
+function upcomingBlock(c: UpcomingChange): string[] {
+  const passed = c.status === "passed";
+  const lines = [`### ${c.effectiveDate} 시행${passed ? " (시행일이 지났습니다)" : ""} — ${c.promulgation} (${c.promulgationDate} 공포) · ${c.kind}`, ""];
+  if (passed) lines.push("> 이 수록본을 만든 뒤 시행일이 지났습니다. 위 본문이 개정 전 문구일 수 있으니 법제처 현행본을 확인하세요.", "");
+  lines.push(...upcomingLines(c.kind === "신설" ? "새로 생기는 조문" : "새로 들어가는 줄", c.added), ...upcomingLines("빠지는 줄", c.removed));
+  if (c.effectiveDates.length > 1) lines.push(`- 이 개정의 시행일: ${c.effectiveDates.join(" · ")} — 규정마다 시행일이 다릅니다. 아래 시행일 조를 보세요.`);
+  if (c.effectiveClause) lines.push(`- 부칙의 시행일 조: ${c.effectiveClause.replace(/\s+/g, " ")}`);
+  lines.push("");
+  return lines;
+}
+
+/** 이 조문에 예정된 개정 — 공포됐지만 아직 시행 전이라 위 본문에는 없는 것 */
+export async function upcomingSection(iri: string | null, today?: string): Promise<{ md: string; data?: UpcomingChange[] }> {
+  if (!iri) return { md: "" };
+  const found = await findUpcomingChangesFor(iri, today);
+  if (found.length === 0) return { md: "" };
+  const table = await loadUpcomingLawChangeTable();
+  const lines = [
+    "",
+    `## 시행예정 개정 — ${found.length}건`,
+    "",
+    found.some((c) => c.status === "passed")
+      ? `> 아래 개정 가운데 시행일이 지난 것이 있습니다. 위 본문은 ${table.checkedAt} 에 확인한 문구라 그 개정이 들어 있지 않을 수 있습니다 — 법제처 현행본을 확인하세요.`
+      : `> 위 본문은 지금 시행 중인 문구입니다. 아래는 공포됐지만 아직 시행 전인 개정으로, 시행일부터 문구가 바뀝니다 (법제처 시행일 기준 본문, ${table.checkedAt} 확인).`,
+    "",
+  ];
+  for (const c of found) lines.push(...upcomingBlock(c));
+  return { md: lines.join("\n"), data: found };
+}
+
+/** 현행 법령에는 없고 시행예정 개정으로 새로 생기는 조문 — 시행 전이라는 사실과 예정 본문을 낸다. 해당 없으면 null */
+export async function findUpcomingOnlyArticle(ref: string, today?: string): Promise<McpToolResult | null> {
+  const m = ref.trim().match(NOTICE_REF_PATTERN);
+  if (!m || !m[1].trim()) return null;
+  const canonical = legalRefToIri(m[1].trim(), `§${m[2]}`).canonical;
+  if (!canonical) return null;
+  const num = m[3] ? `${m[2]}의${m[3]}` : m[2];
+  const iri = `art:${canonical}:${num}`;
+  const found = (await findUpcomingChangesFor(iri, today)).filter((c) => c.kind === "신설");
+  if (found.length === 0) return null;
+  const first = found[0];
+  const table = await loadUpcomingLawChangeTable();
+  const md = [
+    `# ${first.lawName} 제${num.replace("의", "조의")}${num.includes("의") ? "" : "조"} ${first.title} — ${first.status === "passed" ? "수록본에 아직 없는 조문 (시행일 지남)" : "아직 시행 전인 조문"}`,
+    "",
+    `> 이 조문의 **시행일은 ${first.effectiveDate}** 입니다 (${first.promulgation}, ${first.promulgationDate} 공포). ${first.status === "passed" ? "이 수록본을 만든 뒤 시행일이 지났습니다 — 법제처 현행본을 확인하세요." : "지금은 효력이 없습니다 — 현행 의무의 근거로 인용하지 마세요."}`,
+    `> 법제처 시행일 기준 본문, ${table.checkedAt} 확인`,
+    ...(first.effectiveDates.length > 1 ? [`> 이 개정의 시행일: ${first.effectiveDates.join(" · ")} — 규정마다 시행일이 다릅니다.`] : []),
+    ...(first.effectiveClause ? [`> 부칙의 시행일 조: ${first.effectiveClause.replace(/\s+/g, " ")}`] : []),
+    "",
+    "---",
+    "",
+    first.text ?? first.added.join("\n"),
+    "",
+  ].join("\n");
+  return { content: [{ type: "text", text: md }], structuredContent: { query: { ref }, found: false, upcomingOnly: true, iri, upcomingChanges: found } };
+}
 
 /** 이 조문을 언급한 부칙 — 언제부터 시행·적용되는지, 경과조치가 있는지 */
 async function supplementSection(iri: string | null): Promise<{ md: string; data?: SupplementForArticle[] }> {
@@ -169,13 +239,15 @@ async function findNoticeArticle(ref: string, mode: FieldMeasureMode): Promise<M
       : "**인용 시 근거 등급**: `basisType: law | regulation` / `legalWeight: mandatory`",
   ].join("\n");
   const field = await fieldMeasureSection(iri, mode);
+  const upcoming = await upcomingSection(iri);
   const supplements = await supplementSection(iri);
   const media = await koshaMediaSection(iri);
   return {
-    content: [{ type: "text", text: md + supplements.md + media.md + field.md }],
+    content: [{ type: "text", text: md + upcoming.md + supplements.md + media.md + field.md }],
     structuredContent: {
       query: { ref },
       found: true,
+      ...(upcoming.data ? { upcomingChanges: upcoming.data } : {}),
       ...(supplements.data ? { supplements: supplements.data } : {}),
       ...(media.data ? { koshaMedia: media.data } : {}),
       ...(field.data ? { fieldMeasures: field.data } : {}),
@@ -199,6 +271,9 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   if (!article) {
     const fromGraph = await findNoticeArticle(input.ref, input.fieldMeasures);
     if (fromGraph) return fromGraph;
+    // 현행 법령에는 없지만 시행예정 개정으로 새로 생기는 조문
+    const upcomingOnly = await findUpcomingOnlyArticle(input.ref);
+    if (upcomingOnly) return upcomingOnly;
   }
 
   if (!article) {
@@ -282,14 +357,16 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
 
   const articleIri = legalRefToIri(article.lawShortName, article.ref).iri;
   const field = await fieldMeasureSection(articleIri, input.fieldMeasures);
+  const upcoming = await upcomingSection(articleIri);
   const supplements = await supplementSection(articleIri);
   const media = await koshaMediaSection(articleIri);
 
   return {
-    content: [{ type: "text", text: md + supplements.md + media.md + field.md }],
+    content: [{ type: "text", text: md + upcoming.md + supplements.md + media.md + field.md }],
     structuredContent: {
       query: input,
       found: true,
+      ...(upcoming.data ? { upcomingChanges: upcoming.data } : {}),
       ...(articleIri ? { iri: articleIri } : {}),
       ...(supplements.data ? { supplements: supplements.data } : {}),
       ...(media.data ? { koshaMedia: media.data } : {}),
@@ -311,7 +388,7 @@ export const getSafetyLawArticleTool: ToolDefinition = {
   name: "get_safety_law_article",
   title: "법령 조문 본문 조회",
   description:
-    "특정 법령 조문의 원문을 Markdown 으로 반환. ref 는 '산안법 §36', '§38', '산안기준규칙 §38', '중처법 §4' 같이 법령명+조번호 형식. LLM 이 위험성평가·작업계획서 작성 시 'mandatory 근거' 로 이 응답을 그대로 인용. 저작권법 §7 비보호 저작물이라 복제·재배포 자유.",
+    "특정 법령 조문의 원문을 Markdown 으로 반환. ref 는 '산안법 §36', '§38', '산안기준규칙 §38', '중처법 §4' 같이 법령명+조번호 형식. LLM 이 위험성평가·작업계획서 작성 시 'mandatory 근거' 로 이 응답을 그대로 인용. 본문은 지금 시행 중인 문구이고, 공포됐지만 아직 시행 전인 개정이 있으면 「시행예정 개정」 구역에 시행일·달라지는 줄·부칙의 시행일 조를 따로 붙인다(현행 본문과 섞지 않는다). 아직 시행 전이라 현행 법령에 없는 조문을 물으면 조회 실패가 아니라 시행일과 예정 본문으로 답한다. 저작권법 §7 비보호 저작물이라 복제·재배포 자유.",
   inputSchema,
   handler,
 };
