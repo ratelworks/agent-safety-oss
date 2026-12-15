@@ -138,8 +138,8 @@ npm run audit:strict
 검증 결과 (2026-07-02):
 
 - Operational ontology: 41/41 통과
-- Full graph: <!-- INV:GRAPH_TOTAL -->5,875<!-- /INV:GRAPH_TOTAL --> nodes (재귀, KOSHA Guide <!-- INV:KOSHA_META -->1,040<!-- /INV:KOSHA_META --> 포함). 카테고리 1단계만 = <!-- INV:GRAPH_TOPLEVEL -->4,717<!-- /INV:GRAPH_TOPLEVEL --> (Article 1,306 + Document 96 + Annex 227 + Acts 8 + ...).
-- Graph edges: 약 <!-- INV:GRAPH_EDGES -->46,148<!-- /INV:GRAPH_EDGES --> (주요 EDGE_FIELDS: mitigatedBy / causedBy / hasArticle / guidedBy / partOf …)
+- Full graph: <!-- INV:GRAPH_TOTAL -->5,880<!-- /INV:GRAPH_TOTAL --> nodes (재귀, KOSHA Guide <!-- INV:KOSHA_META -->1,040<!-- /INV:KOSHA_META --> 포함). 카테고리 1단계만 = <!-- INV:GRAPH_TOPLEVEL -->4,722<!-- /INV:GRAPH_TOPLEVEL --> (Article 1,306 + Document 96 + Annex 227 + Acts 8 + ...).
+- Graph edges: 약 <!-- INV:GRAPH_EDGES -->46,168<!-- /INV:GRAPH_EDGES --> (주요 EDGE_FIELDS: mitigatedBy / causedBy / hasArticle / guidedBy / partOf …)
 - Semantic object type: 16/16 통과
 - Semantic link type: 6/6 통과
 - Kinetic action type: 12/12 통과
@@ -152,7 +152,7 @@ npm run audit:strict
 - 그래프 규모: 수천 개 노드와 수만 개 엣지로 중소 건설사 사용에는 충분하다.
 - 핵심 사슬: `WorkActivity -> Hazard -> Control`, `SafetyDocument -> LegalArticle`, `Document -> KOSHA Guide` 흐름이 있다.
 - Kinetic 기반: 문서 조립, 문서 생성, 문서 검토, 의무 판정, 위험-통제 조회, 사진 증빙, 안전 이슈, 개선조치 도구가 있다.
-- 결정론 의무 판정: Applicability 노드 22개 (JSON Logic 조건 + 법령 근거 IRI + legalWeight) 가 사업장 규모·업종 기반 의무 적용 판정을 그래프에서 결정론적으로 내린다 (`query_applicability` · `assess_my_obligations`).
+- 결정론 의무 판정: Applicability 노드 (JSON Logic 조건 + 법령 근거 IRI + legalWeight) 가 사업장 규모·업종 기반 의무 적용 판정을 그래프에서 결정론적으로 내린다 (`query_applicability` · `assess_my_obligations`). 판정은 대상·대상 아님·입력 필요·사람 확인 네 값이고, 조건이 읽는 입력이 없으면 대상 아님으로 단정하지 않는다.
 - Resource 기반: MCP Resource로 skeleton, graph category, graph context, operational profile을 노출한다.
 
 ## 6. 현재 부족한 것

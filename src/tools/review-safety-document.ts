@@ -394,7 +394,12 @@ interface ApplicabilityResult {
   constructionValue?: number;
   industry?: string;
   appliesTo: string[];
+  /** 입력으로 확인된 "해당 없음"만 — 입력이 없어 가리지 못한 것은 needsInput */
   exemptedFrom: string[];
+  /** 입력이 없어 가리지 못한 조건 */
+  needsInput: string[];
+  /** 입력으로는 가릴 수 없어 사람이 확인할 조건 */
+  checks: string[];
   notes: string[];
 }
 
@@ -402,38 +407,10 @@ interface ApplicabilityResult {
 // 이전: 5인/50인/50억 하드코딩 분기. LLM 버전마다 결과 차이 위험.
 // 이후: src/ontology/graph/nodes/applicabilities/*.jsonld condition 평가 — 결정론적.
 // 외부 평가 (2026-05-20): 결정론적 추론 규칙 레이어 부재 해소.
-import { evaluateAllApplicabilities, type ApplicabilityNode, type ApplicabilityContext } from "../lib/applicability-rule.js";
-import { graphRepository as appRepo } from "../lib/graph-repository.js";
-
-const APPLICABILITY_SLUGS = [
-  "all_workplace", "5_workers_or_more", "fifty_persons_or_more",
-  "50_workers_or_construction", "construction_all", "construction_50bn_plus",
-  "construction_under_50bn", "all_workplace_with_excavation",
-  "chemicals_handling", "contractor",
-  "fall_protection_2m", "excavation_2m_plus", "confined_space", "hot_work", "edge_work",
-  "hazard_factor_exposed", "safety_certification_13", "safety_inspection_11",
-  "voluntary_safety_confirmation_21", "ongoing_assessment_selected",
-];
+import type { ApplicabilityContext } from "../lib/applicability-rule.js";
+import { judgeScaleApplicabilities } from "../lib/scale-applicability.js";
 
 async function judgeApplicability(scale: Input["scale"]): Promise<ApplicabilityResult> {
-  const result: ApplicabilityResult = {
-    workforce: scale?.workforce,
-    constructionValue: scale?.constructionValue,
-    industry: scale?.industry,
-    appliesTo: [],
-    exemptedFrom: [],
-    notes: [],
-  };
-
-  await appRepo.ensureBuilt();
-  const allNodes: ApplicabilityNode[] = [];
-  for (const slug of APPLICABILITY_SLUGS) {
-    const node = appRepo.getNode(`applic:${slug}`);
-    if (node && (node as ApplicabilityNode).condition) {
-      allNodes.push(node as ApplicabilityNode);
-    }
-  }
-
   const ctx: ApplicabilityContext = {
     workforce: scale?.workforce,
     constructionValue: scale?.constructionValue,
@@ -448,25 +425,23 @@ async function judgeApplicability(scale: Input["scale"]): Promise<ApplicabilityR
     machineType: scale?.machineType,
   };
 
-  const enforcedSet = new Set<string>();
-  const evals = evaluateAllApplicabilities(allNodes, ctx);
-  for (const r of evals) {
-    const label = `${r.label} [${r.legalWeight}]${r.legalBasis.length > 0 ? ` (${r.legalBasis.join(", ")})` : ""}`;
-    if (r.applies) {
-      result.appliesTo.push(label);
-      r.enforces.forEach((c) => enforcedSet.add(c));
-    } else if (r.reason) {
-      result.exemptedFrom.push(`${r.label}: ${r.reason}`);
-    }
+  // 조건 평가는 적용 여부 조회와 같은 곳(lib/scale-applicability)에서 한다
+  const judged = await judgeScaleApplicabilities(ctx);
+  const result: ApplicabilityResult = {
+    workforce: scale?.workforce,
+    constructionValue: scale?.constructionValue,
+    industry: scale?.industry,
+    appliesTo: [...judged.applies],
+    exemptedFrom: [...judged.exempts],
+    needsInput: [...judged.needsInput],
+    checks: [...judged.checks],
+    notes: [],
+  };
+  if (judged.enforcedControls.length > 0) {
+    result.notes.push(`강제 통제수단 (적용 룰에서 자동 도출): ${judged.enforcedControls.join(", ")}`);
   }
-  if (enforcedSet.size > 0) {
-    result.notes.push(`강제 통제수단 (적용 룰에서 자동 도출): ${Array.from(enforcedSet).join(", ")}`);
-  }
-
-  // 건설업 전체 의무 — Applicability 노드 외 추가 fallback (산안비·TBM 등)
   if (scale?.industry === "construction") {
-    result.appliesTo.push("산업안전보건관리비 계상·사용 (산안법 §72) — 모든 건설공사 의무");
-    result.appliesTo.push("상시평가를 택하면 매 작업일 작업 전 안전점검회의 + 매주 관리자 논의·점검 + 매월 근로자 참여 평가 (위험성평가 고시 §16)");
+    result.notes.push("상시평가를 택하면 매 작업일 작업 전 안전점검회의 + 매주 관리자 논의·점검 + 매월 근로자 참여 평가 (위험성평가 고시 §16)");
   }
 
   return result;

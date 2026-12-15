@@ -1,0 +1,91 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "applic:safety_health_committee_scope",
+  "@type": "Applicability",
+  "label": "산업안전보건위원회 구성 대상 (시행령 별표 9)",
+  "condition": {
+    "any": [
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "==",
+            "value": "construction"
+          },
+          {
+            "var": "constructionValue",
+            "op": ">=",
+            "value": 150
+          }
+        ]
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "==",
+            "value": "construction"
+          },
+          {
+            "var": "constructionValue",
+            "op": ">=",
+            "value": 120
+          },
+          {
+            "var": "notCivilWorks",
+            "op": "==",
+            "value": true,
+            "ask": "토목공사업의 공사가 아닌지 — 토목공사업은 공사금액 150억원 이상부터다 (시행령 별표 9 제20호)"
+          }
+        ]
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "!=",
+            "value": "construction"
+          },
+          {
+            "var": "workforce",
+            "op": ">=",
+            "value": 300
+          }
+        ]
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "!=",
+            "value": "construction"
+          },
+          {
+            "var": "workforce",
+            "op": ">=",
+            "value": 50
+          },
+          {
+            "var": "committeeThresholdMet",
+            "op": "==",
+            "value": true,
+            "ask": "업종별 상시근로자 수 기준(50명·100명·300명 이상)에 드는지 (시행령 별표 9)"
+          }
+        ]
+      }
+    ]
+  },
+  "legalBasis": [
+    "art:산안법:24",
+    "art:산안법시행령:34"
+  ],
+  "exemptionNote": "상시근로자 50명 미만(건설업은 공사금액 120억원 미만) — 산업안전보건위원회 구성 대상이 아니다 (시행령 별표 9)",
+  "legalWeight": "mandatory",
+  "verificationStatus": "verified",
+  "jurisdiction": "KR",
+  "_meta": {
+    "createdAt": "2026-12-15",
+    "ruleSchema": "JSON Logic + ApplicabilityContext",
+    "sourceUrl": "https://www.law.go.kr/법령/산업안전보건법시행령"
+  }
+}

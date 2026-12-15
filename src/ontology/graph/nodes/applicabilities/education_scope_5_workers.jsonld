@@ -1,0 +1,24 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "applic:education_scope_5_workers",
+  "@type": "Applicability",
+  "label": "근로자 안전보건교육 적용 사업장 (상시근로자 5명 이상 — 시행령 별표 1 제6호)",
+  "condition": {
+    "var": "workforce",
+    "op": ">=",
+    "value": 5
+  },
+  "legalBasis": [
+    "art:산안법:29",
+    "art:산안법시행령:2"
+  ],
+  "exemptionNote": "상시근로자 5명 미만 사업장 — 법 제3장(안전보건교육)을 적용하지 않는다. 다만 제29조제3항의 추가교육(특별교육)은 적용한다 (시행령 별표 1 제6호)",
+  "legalWeight": "mandatory",
+  "verificationStatus": "verified",
+  "jurisdiction": "KR",
+  "_meta": {
+    "createdAt": "2026-12-15",
+    "ruleSchema": "JSON Logic + ApplicabilityContext",
+    "sourceUrl": "https://www.law.go.kr/법령/산업안전보건법시행령"
+  }
+}

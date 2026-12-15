@@ -1,0 +1,68 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "applic:safety_health_regulation_scope",
+  "@type": "Applicability",
+  "label": "안전보건관리규정 작성 대상 (시행규칙 별표 2 — 상시근로자 100명 이상, 일부 업종은 300명 이상)",
+  "condition": {
+    "any": [
+      {
+        "var": "workforce",
+        "op": ">=",
+        "value": 300
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "in",
+            "value": [
+              "construction",
+              "manufacturing"
+            ]
+          },
+          {
+            "var": "workforce",
+            "op": ">=",
+            "value": 100
+          }
+        ]
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "in",
+            "value": [
+              "service",
+              "other"
+            ]
+          },
+          {
+            "var": "workforce",
+            "op": ">=",
+            "value": 100
+          },
+          {
+            "var": "regulationFrom100",
+            "op": "==",
+            "value": true,
+            "ask": "업종이 시행규칙 별표 2 제1호부터 제10호까지(농업, 어업, 소프트웨어 개발 및 공급업, 금융 및 보험업 등 — 300명 이상)에 들지 않는지"
+          }
+        ]
+      }
+    ]
+  },
+  "legalBasis": [
+    "art:산안법:25",
+    "art:산안법시행규칙:25"
+  ],
+  "exemptionNote": "상시근로자 100명 미만 — 안전보건관리규정 작성 대상이 아니다 (시행규칙 별표 2)",
+  "legalWeight": "mandatory",
+  "verificationStatus": "verified",
+  "jurisdiction": "KR",
+  "_meta": {
+    "createdAt": "2026-12-15",
+    "ruleSchema": "JSON Logic + ApplicabilityContext",
+    "sourceUrl": "https://www.law.go.kr/법령/산업안전보건법시행령"
+  }
+}
