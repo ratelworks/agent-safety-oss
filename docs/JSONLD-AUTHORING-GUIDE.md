@@ -66,8 +66,15 @@
   "applicableWhen": { "appliesTo": "applic:all_workplace", "scaleNotes": "..." },
   "exemptedWhen": { "reasons": ["..."] },
   "legalBasis": ["art:산안법:36", "art:산안법시행규칙:37", "art:위험성평가-고시:14"],
-  "requiredFields": [
-    { "key": "f_1_사업장명", "label": "사업장명", "source": "위험성평가 고시 제14조", "inputGuide": "...", "examples": ["..."] }
+  // 작성 항목 — 구획(sections)마다 칸(fields)을 1개 이상. 초안 생성·입력 화면·표준 검증이 이 목록을 읽는다
+  "sections": [
+    {
+      "title": "1. 사업장 정보",
+      "legalSource": "위험성평가 고시 제14조",
+      "fields": [
+        { "key": "siteName", "label": "사업장명", "required": true, "inputGuide": "...", "examples": ["..."] }
+      ]
+    }
   ],
   "retention": "5년",
   "penaltyOnMissing": "penalty:산안법:175",
@@ -191,11 +198,15 @@ A3 단계에서 `owl:equivalentClass` 매핑은 별도 `src/ontology/graph/iso45
 npm run build                                       # tsc + 자산 복사
 npx tsx scripts/verify/verify-graph-integrity.ts           # dangling 0 / IRI 형식
 npx tsx scripts/audit/audit-legal-duty-coverage.ts        # 마스터 ↔ 노드 ↔ 양식 정합
-# A5 이후
 npx tsx scripts/verify/validate-shacl.ts                   # SHACL Shape 무결성
+npm run validate-shapes:strict                             # 모든 노드를 SHACL 규칙으로 검사 (대상 0건인 규칙도 실패)
+npm run verify:shape-validation                            # 검증이 서류를 실제로 검사하는지 확인
 ```
 
-세 가지 모두 통과해야 머지 가능.
+모두 통과해야 머지 가능.
+
+> 일반 서류(Document)의 작성 항목은 `sections` 로 검사한다 — 없거나, 빈 목록이거나, 칸이 없는 구획이 있으면 위반이다.
+> 옛 필드 목록 `requiredFields` 는 선택 속성이다(일부 조회 도구가 함께 읽는다). 새 서류에는 `sections` 를 쓴다.
 
 ---
 

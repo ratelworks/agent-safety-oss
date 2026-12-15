@@ -297,10 +297,24 @@ safety:DocumentGeneralShape
     sh:minCount 1 ;
     sh:message "Document.applicableWhen 필수 — 적용 조건 (50억/50인 매트릭스)"
   ] ;
+  # 작성 항목은 구획·칸 목록(sections)이 정본이다 — 초안 생성·입력 화면이 이것을 읽는다.
+  # 옛 필드 목록(requiredFields)은 일부 도구가 보조로 읽는 선택 속성이라 요구하지 않는다.
+  # sections 는 JSON 값(rdf:JSON)으로 실리므로 빈 목록과 칸 없는 구획은 글자 꼴로 가린다.
   sh:property [
-    sh:path safety:requiredFields ;
+    sh:path safety:sections ;
     sh:minCount 1 ;
-    sh:message "Document.requiredFields 최소 1개 — 작성해야 할 필드 목록"
+    sh:maxCount 1 ;
+    sh:message "Document.sections 필수 — 작성해야 할 구획·칸 목록"
+  ] ;
+  sh:property [
+    sh:path safety:sections ;
+    sh:not [ sh:pattern "^\\[\\]$" ] ;
+    sh:message "Document.sections 가 비어 있음 — 구획이 1개 이상 있어야 한다"
+  ] ;
+  sh:property [
+    sh:path safety:sections ;
+    sh:not [ sh:pattern "\"fields\":\\[\\]" ] ;
+    sh:message "Document.sections 에 칸이 없는 구획이 있음 — 구획마다 칸이 1개 이상 있어야 한다"
   ] .
 
 # ─── Document (KOSHA Guide — 참고 문서) ──────────────────────────────────────
