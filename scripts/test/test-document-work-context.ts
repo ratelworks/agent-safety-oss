@@ -113,8 +113,8 @@ function check(name: string, ok: boolean, detail = ""): void {
   if (!ok) failed += 1;
 }
 
-async function draftText(docId: string, draft: Record<string, unknown>): Promise<string> {
-  const out = await generateSafetyDocumentTool.handler({ docId, draft, useProfile: false });
+async function draftText(docId: string, draft: Record<string, unknown>, format?: "md"): Promise<string> {
+  const out = await generateSafetyDocumentTool.handler({ docId, draft, useProfile: false, ...(format ? { format } : {}) });
   return out.content.map((c) => ("text" in c ? c.text : "")).join("\n");
 }
 /** 본문에서 "## 제목" 구획 하나 */
@@ -214,7 +214,8 @@ async function main(): Promise<void> {
     controlNodes.set(n.label, n);
   }
   const controlRows = async (workName: string): Promise<string[]> =>
-    section(await draftText("daily_tbm", { workName }), CONTROL_HEADING).split("\n").filter((l) => /^\| \d/.test(l)).map((l) => l.split("|")[2].trim());
+    // 공종마다 한 번씩 부른다 — 본문만 받아 파일을 저장하지 않는다 (같은 초에 같은 서류를 100건 넘게 저장하면 이름이 모자란다)
+    section(await draftText("daily_tbm", { workName }, "md"), CONTROL_HEADING).split("\n").filter((l) => /^\| \d/.test(l)).map((l) => l.split("|")[2].trim());
   const electric = await controlRows("가설전기작업");
   check("가설전기작업의 권장 대책에 절연·접지, 정전·잠금·표찰, 절연장갑이 있다", ["절연·접지", "LOTO (정전·잠금·표찰)", "절연장갑"].every((c) => electric.includes(c)), electric.join(", "));
   check("가설전기작업의 권장 대책에 화학물질 대책(저독성 물질 대체·MSDS 게시·교육)이 없다", !electric.includes("저독성 물질 대체") && !electric.includes("MSDS 게시·교육"), electric.join(", "));

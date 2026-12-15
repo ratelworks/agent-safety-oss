@@ -123,6 +123,9 @@ jobs:
       - name: SSoT drift — context.jsonld @id terms ↔ EDGE_FIELDS
         run: npm run verify:edge-context
 
+      - name: 관계 양끝 타입 — 선언(운영 프로필·뼈대)과 전수 대조 (새 어긋남 차단)
+        run: npm run verify:link-type
+
       - name: Smoke — search_safety_laws
         run: |
           out=$(node build/cli.js call search_safety_laws --keyword 위험성평가 2>/dev/null)

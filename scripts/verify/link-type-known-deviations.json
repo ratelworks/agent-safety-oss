@@ -1,0 +1,71 @@
+{
+  "description": "관계 양끝 타입 전수 대조의 기준선 — 선언(운영 프로필의 관계 타입, 뼈대의 domain·range) 밖인데 지금 그래프에 있는 조합(주어 타입 → 대상 타입). 선언을 넓힐지 자료를 고칠지 정하지 않은 목록이다. 정해서 선언이나 자료를 고치면 그 조합을 여기서 지운다. 새 조합을 더하는 것은 결정을 미룰 때만.",
+  "profile": {
+    "hasHazard": [
+      "ConstructionSubtask → Hazard",
+      "Document → Hazard",
+      "Event → Hazard",
+      "Equipment → Hazard",
+      "Facet → Hazard"
+    ],
+    "mitigatedBy": [
+      "Document → ControlMeasure",
+      "Facet → ControlMeasure"
+    ],
+    "legalBasis": [
+      "Applicability → Article",
+      "Document → Annex",
+      "Method → Article",
+      "WorkType → Annex",
+      "Act → Article"
+    ],
+    "guidedBy": [
+      "Document → Document",
+      "Hazard → Document",
+      "ConstructionSubtask → Document",
+      "WorkCondition → Document",
+      "Document → KoshaGuide",
+      "Equipment → Document"
+    ],
+    "annexReference": [
+      "WorkActivity → Annex"
+    ]
+  },
+  "skeleton": {
+    "hasWorkType": [
+      "WorkActivity → WorkType"
+    ],
+    "hasHazard": [
+      "ConstructionSubtask → Hazard",
+      "Document → Hazard",
+      "Event → Hazard",
+      "Equipment → Hazard",
+      "Facet → Hazard"
+    ],
+    "mitigatedBy": [
+      "Document → ControlMeasure",
+      "Facet → ControlMeasure"
+    ],
+    "guidedBy": [
+      "Document → Document",
+      "WorkActivity → Document",
+      "Hazard → Document",
+      "ConstructionSubtask → Document",
+      "WorkCondition → Document",
+      "Document → KoshaGuide",
+      "Equipment → Document"
+    ],
+    "supportedByGuide": [
+      "Hazard → Document"
+    ],
+    "legalBasis": [
+      "Document → Annex",
+      "WorkType → Annex"
+    ],
+    "appliesTo": [
+      "Article → Applicability",
+      "Chapter → ConstructionSubtask",
+      "WorkActivity → Applicability"
+    ]
+  }
+}
