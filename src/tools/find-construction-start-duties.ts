@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { ToolDefinition, McpToolResult } from "../lib/types.js";
 import {
-  findConstructionStartDuties,
   loadConstructionStartDutyTable,
   FACILITY_USE_CODES,
   SPECIAL_STRUCTURE_CODES,
@@ -10,8 +9,9 @@ import {
   type StartDutyVerdict,
   type StartFact,
 } from "../lib/construction-start-duties.js";
+import { findOrdererDuties, loadOrdererDutyTable, ORDERER_KINDS, ORDERER_CODES, type OrdererDuty, type OrdererFact } from "../lib/orderer-duties.js";
 
-// 파일 최상단 상수 — 공사금액·규모로 착공 전 안전 의무(선임·계획서·기술지도·관리비)를 가린다
+// 파일 최상단 상수 — 공사금액·규모로 착공 전 안전 의무(선임·계획서·기술지도·관리비)를 가리고, 발주처에 따라 달라지는 것을 더한다
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_AMOUNT = 1_000_000_000_000_000;
 const MAX_LENGTH_M = 10_000;
@@ -23,6 +23,7 @@ const VERDICT_LABEL: Record<StartDutyVerdict, string> = {
   need: "사실 모자람",
   ask: "사람 확인",
 };
+const GROUP_LABEL: Record<OrdererDuty["group"], string> = { law: "법령", contract: "계약", orderer: "발주처 기준" };
 const FACT_LABEL: Record<StartFact, string> = {
   position: "발주자에게서 직접 도급받았는지(position)",
   amount: "공사금액(amount)",
@@ -39,6 +40,7 @@ const FACT_LABEL: Record<StartFact, string> = {
   bridgeSpanM: "다리의 최대 지간길이(bridgeSpanM)",
   industrialComplex: "산업단지 안의 공장 건축인지(industrialComplex)",
 };
+const ORDERER_FACT_LABEL: Record<OrdererFact, string> = { ...FACT_LABEL, ordererKind: "발주처 종류(ordererKind) 또는 발주처(orderer)" };
 
 const inputSchema = z.object({
   position: z.enum(["prime", "sub"]).optional().describe("prime: 발주자에게서 직접 도급받은 공사 · sub: 하도급(관계수급인) 공사"),
@@ -78,6 +80,16 @@ const inputSchema = z.object({
     .describe("구조적 안전성을 확인받아야 하는 가설구조물(높이 31m 이상 비계, 브라켓 비계, 작업발판 일체형 거푸집, 높이 5m 이상 거푸집·동바리, 터널 지보공, 높이 2m 이상 흙막이 지보공, 동력으로 움직이는 가설구조물 등)을 쓰는지. 모르면 주지 않는다"),
   island: z.boolean().optional().describe("육지와 연결되지 않은 섬 지역(제주특별자치도 제외)의 공사인지"),
   dedicatedSafetyManager: z.boolean().optional().describe("안전관리자 자격을 가진 사람을 선임해 그 업무만 전담하게 하는 공사인지"),
+  ordererKind: z
+    .enum(ORDERER_KINDS)
+    .optional()
+    .describe(
+      "발주처의 종류. private(민간) / national(국가기관 — 군 포함) / local(지방자치단체) / public_corp(공기업·준정부기관) / local_public_corp(지방공사·지방공단). private 이 아니면 건설기술 진흥법의 발주청이다. 모르면 주지 않는다",
+    ),
+  orderer: z
+    .enum(ORDERER_CODES)
+    .optional()
+    .describe("표에 있는 발주처. krc(한국농어촌공사) / kwater(한국수자원공사) / lh(한국토지주택공사) / mnd(국방부·각 군). 주면 발주처 종류는 표에서 정하고, 그 기관이 계약특수조건·자체 기준으로 더 정한 것을 함께 낸다"),
 });
 
 type Input = z.infer<typeof inputSchema>;
@@ -90,11 +102,27 @@ function detail(d: StartDuty): string {
   return [parts.join(" · "), d.dueNote ?? ""].filter(Boolean).join(" — ");
 }
 
+/** 발주처 줄: 사람 확인은 확인할 조건과 그 내용을 함께 보인다 */
+function ordererDetail(d: OrdererDuty): string {
+  if (d.verdict === "need") return [`넣을 사실: ${d.missing.map((f) => ORDERER_FACT_LABEL[f]).join(", ")}`, ...d.reasons].join(" — ");
+  if (d.verdict === "ask") return [`확인: ${d.open.join(" / ")}`, ...d.reasons].join(" — ");
+  if (d.verdict === "none") return d.reasons.join(" ");
+  return [[d.dueDate ? `${d.dueDate} 까지` : "", d.dueNote ?? ""].filter(Boolean).join(" — "), ...d.reasons].filter(Boolean).join(" ");
+}
+
+/** 근거 칸: 원문 노드가 없는 근거는 확인한 판을 붙인다 */
+function basisCell(d: OrdererDuty): string {
+  return d.basis.map((b) => `${b.label.split(" — ")[0]}${b.asOf ? ` [${b.asOf.split(" (")[0]}]` : ""}`).join(", ");
+}
+
 async function handler(rawInput: unknown): Promise<McpToolResult> {
   const input: Input = inputSchema.parse(rawInput ?? {});
-  const [duties, table] = await Promise.all([findConstructionStartDuties(input), loadConstructionStartDutyTable()]);
+  const [{ startDuties: duties, orderer }, table, ordererTable] = await Promise.all([findOrdererDuties(input), loadConstructionStartDutyTable(), loadOrdererDutyTable()]);
   const counts: Record<StartDutyVerdict, number> = { due: 0, none: 0, need: 0, ask: 0 };
   for (const d of duties) counts[d.verdict] += 1;
+  const ordererCounts: Record<StartDutyVerdict, number> = { due: 0, none: 0, need: 0, ask: 0 };
+  for (const d of orderer.duties) ordererCounts[d.verdict] += 1;
+  const who = orderer.kind === undefined ? "발주처 종류를 받지 못했다" : `${orderer.ordererLabel ?? orderer.kindLabel} — ${orderer.orderingAgency ? "발주청이 발주한 공사" : "발주청이 아닌 발주자의 공사"}`;
 
   const md = [
     "## 공사를 시작할 때의 안전 의무 (공사금액·규모 기준)",
@@ -106,7 +134,18 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     `대상 ${counts.due} · 대상 아님 ${counts.none} · 사실 모자람 ${counts.need} · 사람 확인 ${counts.ask}`,
     "",
     "- 「사실 모자람」 은 대상이 아니라는 뜻이 아니다. 적힌 사실을 넣어 다시 부른다.",
-    "- 받은 값을 기준값과 견줄 뿐이다. 공사금액의 셈법, 용도·층수의 구분, 지방자치단체 조례나 발주자가 따로 정한 조건은 다루지 않는다.",
+    "- 받은 값을 기준값과 견줄 뿐이다. 공사금액의 셈법, 용도·층수의 구분, 지방자치단체 조례는 다루지 않는다.",
+    "",
+    `## 발주처에 따라 달라지는 것 (${who})`,
+    "",
+    "| 할 일 | 구분 | 판정 | 내용·까닭 | 근거 |",
+    "| --- | --- | --- | --- | --- |",
+    ...orderer.duties.map((d) => `| ${d.title} | ${GROUP_LABEL[d.group]} | ${VERDICT_LABEL[d.verdict]} | ${ordererDetail(d).replace(/\|/g, "/")} | ${basisCell(d)} |`),
+    "",
+    `대상 ${ordererCounts.due} · 대상 아님 ${ordererCounts.none} · 사실 모자람 ${ordererCounts.need} · 사람 확인 ${ordererCounts.ask}`,
+    "",
+    "- 발주처가 따로 정한 조건은 표에 있는 발주처(orderer)만 다룬다. 계약예규와 발주기관 기준은 근거 칸의 [ ] 안에 확인한 판을 적었다 — 예고 없이 바뀌므로 계약문서에 첨부된 판을 확인한다.",
+    "- 발주기관 기준은 기준값과 조 번호만 실었다. 서식·세부 절차는 발주기관 자료에서 본다.",
   ].join("\n");
 
   return {
@@ -116,15 +155,22 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
       duties,
       counts,
       table: { version: table.version, updatedAt: table.updatedAt, sources: table.sources },
+      orderer: {
+        ...(orderer.kind !== undefined ? { kind: orderer.kind, kindLabel: orderer.kindLabel, orderingAgency: orderer.orderingAgency } : {}),
+        ...(orderer.ordererLabel ? { label: orderer.ordererLabel } : {}),
+        duties: orderer.duties,
+        counts: ordererCounts,
+        table: { version: ordererTable.version, updatedAt: ordererTable.updatedAt, sources: ordererTable.sources },
+      },
     },
   };
 }
 
 export const findConstructionStartDutiesTool: ToolDefinition = {
   name: "find_construction_start_duties",
-  title: "공사금액·규모로 착공 전 안전 의무 찾기",
+  title: "공사금액·규모·발주처로 착공 전 안전 의무 찾기",
   description:
-    "건설공사를 시작할 때 공사금액·규모로 갈리는 안전 의무를 가린다 — 안전보건관리책임자(산안법 시행령 별표 2)·안전관리자(별표 3·제16조) 선임, 유해위험방지계획서(시행령 제42조제3항·시행규칙 제42조제3항), 안전관리계획·소규모안전관리계획(건설기술 진흥법 제62조·제62조의2), 기술지도(시행령 제59조), 산업안전보건관리비 실행예산·사용명세서(고시 제10조·시행규칙 제89조). 줄마다 due(대상 — 착공일을 주면 기한 날짜) / none(대상 아님 — 까닭) / need(사실이 모자람 — 어느 사실인지. 대상이 아니라는 뜻이 아니다) / ask(사람이 확인할 조건) 가운데 하나와 근거 조문을 낸다. 모르는 사실은 주지 않는다. 문서를 만들지 않고 저장하지 않는다.",
+    "건설공사를 시작할 때 공사금액·규모로 갈리는 안전 의무를 가린다 — 안전보건관리책임자(산안법 시행령 별표 2)·안전관리자(별표 3·제16조) 선임, 유해위험방지계획서(시행령 제42조제3항·시행규칙 제42조제3항), 안전관리계획·소규모안전관리계획(건설기술 진흥법 제62조·제62조의2), 기술지도(시행령 제59조), 산업안전보건관리비 실행예산·사용명세서(고시 제10조·시행규칙 제89조). 줄마다 due(대상 — 착공일을 주면 기한 날짜) / none(대상 아님 — 까닭) / need(사실이 모자람 — 어느 사실인지. 대상이 아니라는 뜻이 아니다) / ask(사람이 확인할 조건) 가운데 하나와 근거 조문을 낸다. 발주처 종류(ordererKind)나 표에 있는 발주처(orderer — 한국농어촌공사·한국수자원공사·한국토지주택공사·국방부·각 군)를 주면 발주처에 따라 달라지는 것을 따로 낸다 — 건설사고 통보, 발주청 공사의 일요일 공사 제한(건설기술 진흥법 제65조의2), 안전관리계획을 승인받는 곳, 공사계약일반조건의 착공신고서·작업중지 요청, 발주기관이 계약특수조건·자체 기준으로 더 정한 것. 모르는 사실은 주지 않는다. 문서를 만들지 않고 저장하지 않는다.",
   inputSchema,
   annotations: { readOnlyHint: true, idempotentHint: true },
   handler,

@@ -3650,6 +3650,29 @@
      "type": "boolean",
      "optional": true,
      "description": "안전관리자 자격을 가진 사람을 선임해 그 업무만 전담하게 하는 공사인지"
+    },
+    "ordererKind": {
+     "type": "enum",
+     "optional": true,
+     "description": "발주처의 종류. private(민간) / national(국가기관 — 군 포함) / local(지방자치단체) / public_corp(공기업·준정부기관) / local_public_corp(지방공사·지방공단). private 이 아니면 건설기술 진흥법의 발주청이다. 모르면 주지 않는다",
+     "enumValues": [
+      "private",
+      "national",
+      "local",
+      "public_corp",
+      "local_public_corp"
+     ]
+    },
+    "orderer": {
+     "type": "enum",
+     "optional": true,
+     "description": "표에 있는 발주처. krc(한국농어촌공사) / kwater(한국수자원공사) / lh(한국토지주택공사) / mnd(국방부·각 군). 주면 발주처 종류는 표에서 정하고, 그 기관이 계약특수조건·자체 기준으로 더 정한 것을 함께 낸다",
+     "enumValues": [
+      "krc",
+      "kwater",
+      "lh",
+      "mnd"
+     ]
     }
    },
    "required": []
