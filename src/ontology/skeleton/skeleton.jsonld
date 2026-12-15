@@ -251,15 +251,15 @@
     {
       "@id": "safety:hasWorkType",
       "@type": "owl:ObjectProperty",
-      "rdfs:domain": {"@id": "safety:Site"},
+      "rdfs:domain": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:Site"}, {"@id": "safety:WorkActivity"}]}},
       "rdfs:range": {"@id": "safety:WorkType"},
       "rdfs:label": [
         {"@value": "공종을 가짐", "@language": "ko"},
         {"@value": "has work type", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "현장에서 수행되는 공종 분류를 연결한다.", "@language": "ko"},
-        {"@value": "Links a site to the work type classifications performed there.", "@language": "en"}
+        {"@value": "현장에서 수행되는 공종 분류를 연결한다. 작업 활동도 자신이 속한 공종을 이 관계로 가리킨다(hasTask 의 반대 방향).", "@language": "ko"},
+        {"@value": "Links a site to the work type classifications performed there. A work activity also points to the work type it belongs to with this relation (the reverse direction of hasTask).", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -298,15 +298,15 @@
     {
       "@id": "safety:hasHazard",
       "@type": "owl:ObjectProperty",
-      "rdfs:domain": {"@id": "safety:WorkActivity"},
+      "rdfs:domain": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:WorkActivity"}, {"@id": "safety:ConstructionSubtask"}, {"@id": "safety:Document"}, {"@id": "safety:Event"}, {"@id": "safety:Equipment"}, {"@id": "safety:Facet"}]}},
       "rdfs:range": {"@id": "safety:Hazard"},
       "rdfs:label": [
         {"@value": "위험을 가짐", "@language": "ko"},
         {"@value": "has hazard", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "작업이 가지는 위험요인을 표현. SHACL: minCount 1 (모든 작업은 최소 1개 위험을 가져야 한다).", "@language": "ko"},
-        {"@value": "Indicates hazards a work activity has. SHACL: minCount 1 (every activity must have at least one hazard).", "@language": "en"}
+        {"@value": "작업이 가지는 위험요인을 표현. 세부 작업·서류·사고 유형·장비·자료 분류 코드가 다루는 위험요인도 같은 관계로 잇는다. SHACL: minCount 1 (모든 작업은 최소 1개 위험을 가져야 한다).", "@language": "ko"},
+        {"@value": "Indicates hazards a work activity has. Subtasks, documents, accident patterns, equipment and archive facets link the hazards they cover with the same relation. SHACL: minCount 1 (every activity must have at least one hazard).", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -330,15 +330,15 @@
     {
       "@id": "safety:mitigatedBy",
       "@type": "owl:ObjectProperty",
-      "rdfs:domain": {"@id": "safety:Hazard"},
+      "rdfs:domain": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:Hazard"}, {"@id": "safety:Document"}]}},
       "rdfs:range": {"@id": "safety:ControlMeasure"},
       "rdfs:label": [
         {"@value": "통제됨", "@language": "ko"},
         {"@value": "mitigated by", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "위험을 통제하는 수단과 연결. SHACL: minCount 1 (모든 위험은 최소 1개 통제수단과 연결).", "@language": "ko"},
-        {"@value": "Links a hazard to its mitigating control measures. SHACL: minCount 1 (every hazard must have at least one control).", "@language": "en"}
+        {"@value": "위험을 통제하는 수단과 연결. 서류도 그 서류에 싣는 대책을 같은 관계로 잇는다. SHACL: minCount 1 (모든 위험은 최소 1개 통제수단과 연결).", "@language": "ko"},
+        {"@value": "Links a hazard to its mitigating control measures. A document links the control measures it carries with the same relation. SHACL: minCount 1 (every hazard must have at least one control).", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -430,15 +430,15 @@
     {
       "@id": "safety:guidedBy",
       "@type": "owl:ObjectProperty",
-      "rdfs:domain": {"@id": "safety:WorkActivity"},
-      "rdfs:range": {"@id": "safety:KoshaGuide"},
+      "rdfs:domain": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:WorkActivity"}, {"@id": "safety:ConstructionSubtask"}, {"@id": "safety:Document"}, {"@id": "safety:Hazard"}, {"@id": "safety:WorkCondition"}, {"@id": "safety:Equipment"}]}},
+      "rdfs:range": {"@id": "safety:Document"},
       "rdfs:label": [
         {"@value": "안내됨", "@language": "ko"},
         {"@value": "guided by", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "작업이 어느 KOSHA Guide의 안내를 받는지 표현. 작업계획서 작성 시 자동 인용 출발점.", "@language": "ko"},
-        {"@value": "Links a work activity to applicable KOSHA Guide(s). Entry point for automated citation in work-plan generation.", "@language": "en"}
+        {"@value": "작업이 어느 KOSHA Guide의 안내를 받는지 표현. 세부 작업·서류·위험요인·작업 조건·장비도 같은 관계로 가이드를 가리킨다. 가이드는 문서(Document) 노드로 실려 있어 range 는 Document 이다(KoshaGuide 는 그 하위 클래스). 작업계획서 작성 시 자동 인용 출발점.", "@language": "ko"},
+        {"@value": "Links a work activity to applicable KOSHA Guide(s). Subtasks, documents, hazards, work conditions and equipment point to guides with the same relation. Guides are stored as Document nodes, so the range is Document (KoshaGuide is a subclass). Entry point for automated citation in work-plan generation.", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -463,14 +463,14 @@
       "@id": "safety:supportedByGuide",
       "@type": "owl:ObjectProperty",
       "rdfs:domain": {"@id": "safety:Hazard"},
-      "rdfs:range": {"@id": "safety:KoshaGuide"},
+      "rdfs:range": {"@id": "safety:Document"},
       "rdfs:label": [
         {"@value": "Guide에 의해 다뤄짐", "@language": "ko"},
         {"@value": "supported by guide", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "위험요인이 어느 KOSHA Guide에서 다뤄지는지 표현. Guide ↔ Hazard 양방향 추론용.", "@language": "ko"},
-        {"@value": "Links a hazard to KOSHA Guide(s) that address it. Used for bidirectional Guide ↔ Hazard reasoning.", "@language": "en"}
+        {"@value": "위험요인이 어느 KOSHA Guide에서 다뤄지는지 표현. 가이드는 문서(Document) 노드로 실려 있어 range 는 Document 이다(KoshaGuide 는 그 하위 클래스). Guide ↔ Hazard 양방향 추론용.", "@language": "ko"},
+        {"@value": "Links a hazard to KOSHA Guide(s) that address it. Guides are stored as Document nodes, so the range is Document (KoshaGuide is a subclass). Used for bidirectional Guide ↔ Hazard reasoning.", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -542,14 +542,14 @@
     {
       "@id": "safety:legalBasis",
       "@type": "owl:ObjectProperty",
-      "rdfs:range": {"@id": "safety:Article"},
+      "rdfs:range": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:Article"}, {"@id": "safety:Annex"}]}},
       "rdfs:label": [
         {"@value": "법적 근거", "@language": "ko"},
         {"@value": "legal basis", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "Document 또는 WorkActivity의 법적 근거 조문을 표현. domain은 union(KoshaGuide, WorkActivity)이라 명시 X — SHACL Shape에서 case별 검증.", "@language": "ko"},
-        {"@value": "Legal basis article for a Document or WorkActivity. Domain is union (KoshaGuide, WorkActivity), unspecified — case-specific validation in SHACL Shapes.", "@language": "en"}
+        {"@value": "법적 근거가 되는 조문 또는 별표를 표현. 서류·공종·적용 조건·평가 방법·행정규칙이 이 관계로 근거를 가리킨다. domain 은 여러 클래스라 명시하지 않는다 — SHACL Shape에서 case별 검증.", "@language": "ko"},
+        {"@value": "The article or annex that is the legal basis. Documents, work types, applicability conditions, assessment methods and administrative rules point to their basis with this relation. Domain spans several classes and is left unspecified — case-specific validation in SHACL Shapes.", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -764,14 +764,14 @@
     {
       "@id": "safety:appliesTo",
       "@type": "owl:ObjectProperty",
-      "rdfs:range": {"@id": "safety:WorkActivity"},
+      "rdfs:range": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:WorkActivity"}, {"@id": "safety:ConstructionSubtask"}, {"@id": "safety:Applicability"}]}},
       "rdfs:label": [
-        {"@value": "적용 대상 작업", "@language": "ko"},
-        {"@value": "applies to work activity", "@language": "en"}
+        {"@value": "적용 대상", "@language": "ko"},
+        {"@value": "applies to", "@language": "en"}
       ],
       "rdfs:comment": [
-        {"@value": "도메인은 union(Action, StandardDocument, SafetyChecklist) — Action·기준문서·점검표 모두 작업에 적용 가능 (11차 교차 검증 정정: domain 제거하고 SHACL 별 검증).", "@language": "ko"},
-        {"@value": "Domain is union(Action, StandardDocument, SafetyChecklist) — actions, standard documents, and checklists all apply to work activities. Domain removed; SHACL validates per case (11차 교차 검증 review correction).", "@language": "en"}
+        {"@value": "적용되는 대상을 가리킨다 — 작업 활동, 세부 작업, 적용 조건(사업장·공사 규모 등). 조문은 적용 조건을, 지침의 장·절은 세부 작업을 가리킨다. domain 은 여러 클래스라 명시하지 않는다 — SHACL 로 따로 검증.", "@language": "ko"},
+        {"@value": "Points to what something applies to — a work activity, a subtask, or an applicability condition (workplace or project scale). Articles point to applicability conditions; chapters of standard work guidelines point to subtasks. Domain spans several classes and is left unspecified — validated separately in SHACL.", "@language": "en"}
       ],
       "rdfs:isDefinedBy": {"@id": "https://safety.ratelworks.org/skeleton/v1"}
     },
@@ -780,7 +780,7 @@
       "@id": "safety:hasRisk",
       "@type": "owl:ObjectProperty",
       "owl:equivalentProperty": {"@id": "safety:hasHazard"},
-      "rdfs:domain": {"@id": "safety:WorkActivity"},
+      "rdfs:domain": {"@type": "owl:Class", "owl:unionOf": {"@list": [{"@id": "safety:WorkActivity"}, {"@id": "safety:ConstructionSubtask"}, {"@id": "safety:Document"}, {"@id": "safety:Event"}, {"@id": "safety:Equipment"}, {"@id": "safety:Facet"}]}},
       "rdfs:range": {"@id": "safety:Hazard"},
       "rdfs:label": [
         {"@value": "위험을 가짐 (alias)", "@language": "ko"},

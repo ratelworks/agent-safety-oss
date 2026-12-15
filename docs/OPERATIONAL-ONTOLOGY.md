@@ -24,8 +24,9 @@
 
 무엇이 존재하고 어떻게 연결되는지를 정의한다.
 
-- `ObjectType` (operational profile 실측, **16개**): Site, Project, Contractor, WorkerRole, Equipment, WorkActivity, Hazard, Control, LegalDuty, SafetyDocument, Evidence, Incident, LegalArticle, Annex, SafetyIssue, CorrectiveAction
+- `ObjectType` (operational profile 실측, **23개**): Site, Project, Contractor, WorkerRole, Equipment, WorkActivity, Hazard, Control, LegalDuty, SafetyDocument, Evidence, Incident, LegalArticle, Annex, SafetyIssue, CorrectiveAction, ConstructionSubtask, AccidentPattern, ArchiveFacet, AssessmentMethod, Act, WorkType, WorkCondition
 - `LinkType` (operational graph 실측, **8개**): hasHazard, mitigatedBy, legalBasis, guidedBy, relatedDocs, annexReference, evidences, resolves
+  - 관계의 양끝은 여러 객체 타입일 수 있다(그 가운데 하나) — 예: hasHazard 의 주어는 작업 활동·세부 작업·서류·사고 유형·장비·자료 분류 코드, legalBasis 의 대상은 조문 또는 별표. 그래프의 모든 관계가 이 선언과 맞는지는 `npm run verify:link-type` 이 전수 대조한다.
 
 의미 모델 (`docs/IDENTITY.md` §6/§7) 은 13객체 + SafetyReport (14번째 별개) + 14관계로 표현되며, operational 의 LegalDuty/Incident 가 의미 모델의 SafetyIssue/CorrectiveAction/SafetyReport 로 매핑된다. 두 추상화 (operational graph 실 정의 vs IDENTITY 의미 모델) 는 별개의 SSoT 다.
 - 표준 기반: JSON-LD 1.1, RDF/OWL, SKOS, PROV-O, Dublin Core, schema.org
