@@ -1,248 +1,404 @@
 #!/usr/bin/env tsx
 /**
- * verify-link-type-semantics.ts — operational profile LinkType source/target type 검증
+ * verify-link-type-semantics.ts — 관계 양끝의 실제 타입을 선언과 전수 대조한다
  *
- * 외부 평가 P0-5 (2026-05-19): verify-operational-ontology.ts 가 LinkType 별
- * predicate field count 만 검증. source/target 노드가 정말 fromObjectType /
- * toObjectType 에 해당하는지 미확인.
+ * 선언은 두 곳에 있다.
+ *   - 운영 프로필(profile.jsonld)의 LinkType — fromObjectType → toObjectType
+ *   - 뼈대(skeleton.jsonld)의 ObjectProperty — rdfs:domain → rdfs:range
  *
- * 예: annex_reference 가 doc→doc 으로 선언됐었는데 실제는 doc→annex.
- *     (LinkType range 는 graph 에서 doc→annex 로 통일. 본 스크립트로 회귀 검증)
+ * 그래프 노드의 그 관계를 하나도 빼지 않고 읽어, 주어·대상 노드의 타입이 선언에 맞는지 본다.
+ *   - 타입은 노드에 적힌 이름이 아니라 문맥 정의(context.jsonld)로 펼친 IRI 로 비교한다
+ *     (Activity 와 WorkActivity 처럼 같은 IRI 로 펴지는 이름은 같은 타입이다).
+ *   - 뼈대의 rdfs:subClassOf 를 따라 하위 클래스는 상위 클래스 선언에 맞는 것으로 본다.
  *
- * 검증:
- *   1. profile.jsonld 의 LinkType implemented 24 개 로드 (fromObjectType, toObjectType, predicate)
- *   2. ObjectType.mapsToClass → @type 매핑
- *   3. 각 LinkType 의 predicate 으로 grep 한 노드의 source/target @type 검증
- *   4. source/target 노드 존재 여부 (dangling 검출)
+ * 선언 밖 조합(주어 타입 → 대상 타입)은 기준선 파일에 적힌 것만 통과한다.
+ *   - 기준선에 없는 조합이 생기면 실패 — 새 어긋남을 막는다.
+ *   - 기준선에 있는데 그래프에 더는 없는 조합도 실패 — 기준선을 실제와 같게 둔다.
+ *   - 대상 노드가 없는 관계는 실패.
+ * 기준선은 "선언을 넓힐지 자료를 고칠지 아직 정하지 않은 조합"의 목록이다. 손으로만 고친다.
  *
- * sampling: 각 LinkType 의 첫 5 edges 확인 (전수 시 시간 ↑).
+ * 끝에 검사기 자체 점검을 돌린다 — 잘못된 타입·없는 대상·낡은 기준선을 넣은 사본이 실제로 걸리는지.
+ *
+ * 사용: tsx scripts/verify/verify-link-type-semantics.ts [--pairs]
+ *   --pairs  기준선에 있는 조합까지 건수와 함께 모두 보여 준다
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
+import { resolve, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// ── 상수 ────────────────────────────────────────────────────────────
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
 const PROFILE_PATH = resolve(ROOT, "src", "ontology", "operational", "profile.jsonld");
+const SKELETON_PATH = resolve(ROOT, "src", "ontology", "skeleton", "skeleton.jsonld");
+const CONTEXT_PATH = resolve(ROOT, "src", "ontology", "graph", "context.jsonld");
 const NODES_DIR = resolve(ROOT, "src", "ontology", "graph", "nodes");
+const BASELINE_PATH = resolve(__dirname, "link-type-known-deviations.json");
+const SAFETY_PREFIX = "safety:";
+/** 운영 프로필에서 그래프 노드로 구현된 관계의 상태값 */
+const IMPLEMENTED_STATUS = "implemented";
+const PAIR_ARROW = " → ";
+const UNTYPED = "(타입 없음)";
+/** 조합마다 보여 주는 예시 수 */
+const EXAMPLES_PER_PAIR = 1;
+/** 새 조합·없는 대상을 화면에 보여 주는 최대 줄 수 */
+const MAX_LISTED = 20;
 
-interface LinkTypeSpec {
-  id: string;
+// ── 타입 ────────────────────────────────────────────────────────────
+type RawNode = Record<string, unknown>;
+
+export type DeclarationSource = "profile" | "skeleton";
+
+export interface LinkDeclaration {
+  source: DeclarationSource;
+  /** 노드에 적는 관계 이름 (safety: 접두 없이) */
   predicate: string;
-  fromObjectType: string;
-  toObjectType: string;
-  status: string;
+  /** 주어 클래스 — 선언이 없으면 undefined (어떤 주어든 맞는다) */
+  from?: string;
+  to: string;
 }
 
-interface ObjectTypeSpec {
+export interface GraphNode {
   id: string;
-  mapsToClass: string;
-  sourceCategory: string;
+  file: string;
+  raw: RawNode;
 }
 
-interface DriftIssue {
-  severity: "HIGH" | "MEDIUM";
-  linkType: string;
-  predicate: string;
-  source?: string;
-  target?: string;
-  expected?: string;
-  actual?: string;
-  hint: string;
+export interface PairStat {
+  pair: string;
+  count: number;
+  examples: string[];
 }
 
-function loadProfile(): { linkTypes: LinkTypeSpec[]; objectTypes: Map<string, ObjectTypeSpec> } {
-  const profile = JSON.parse(readFileSync(PROFILE_PATH, "utf8"));
-  const linkTypes: LinkTypeSpec[] = [];
-  const objectTypes = new Map<string, ObjectTypeSpec>();
+export interface DeclarationResult {
+  declaration: LinkDeclaration;
+  total: number;
+  conforming: number;
+  /** 선언 밖 조합 — 건수 많은 순 */
+  deviations: PairStat[];
+  /** 대상 노드가 없는 관계 */
+  missingTargets: string[];
+}
 
-  for (const item of profile["@graph"] || []) {
-    const types = Array.isArray(item["@type"]) ? item["@type"] : [item["@type"]];
-    if (types.includes("safety:LinkType")) {
-      const status = item["safety:implementationStatus"] || "";
-      if (status !== "implemented" && status !== "runtime_storage") continue;
-      linkTypes.push({
-        id: item["@id"],
-        predicate: String(item["safety:implementedByPredicate"] || "").replace(/^safety:/, ""),
-        fromObjectType: item["safety:fromObjectType"]?.["@id"] || "",
-        toObjectType: item["safety:toObjectType"]?.["@id"] || "",
-        status,
-      });
-    } else if (types.includes("safety:ObjectType")) {
-      objectTypes.set(item["@id"], {
-        id: item["@id"],
-        mapsToClass: (item["safety:mapsToClass"]?.["@id"] || "").replace(/^safety:/, ""),
-        sourceCategory: item["safety:sourceCategory"] || "",
-      });
-    }
+export type Baseline = Record<DeclarationSource, Record<string, string[]>>;
+
+export interface BaselineDiff {
+  /** 기준선에 없는 선언 밖 조합 */
+  unexpected: Array<{ declaration: LinkDeclaration; stat: PairStat }>;
+  /** 기준선에 있는데 그래프에 없는 조합 */
+  stale: Array<{ source: DeclarationSource; predicate: string; pair: string }>;
+  missingTargets: string[];
+}
+
+// ── 읽기 ────────────────────────────────────────────────────────────
+function readJson(path: string): any {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function idOf(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object" && typeof (value as RawNode)["@id"] === "string") return (value as RawNode)["@id"] as string;
+  return undefined;
+}
+
+function asArray<T>(value: T | T[] | undefined | null): T[] {
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+/** 문맥 정의의 이름 → 펼친 IRI (접두 꼴 그대로 — safety:Hazard) */
+export function loadTermMap(contextPath = CONTEXT_PATH): Map<string, string> {
+  const raw = readJson(contextPath)["@context"];
+  const merged: RawNode = Array.isArray(raw) ? Object.assign({}, ...raw.filter((x) => x && typeof x === "object")) : raw;
+  const terms = new Map<string, string>();
+  for (const [term, value] of Object.entries(merged)) {
+    if (term.startsWith("@")) continue;
+    const id = idOf(value);
+    if (id) terms.set(term, id);
   }
-  return { linkTypes, objectTypes };
+  return terms;
 }
 
-function walkJsonld(dir: string, nodes: Map<string, any>): void {
-  for (const f of readdirSync(dir)) {
-    const p = join(dir, f);
-    const st = statSync(p);
-    if (st.isDirectory()) walkJsonld(p, nodes);
-    else if (f.endsWith(".jsonld")) {
-      try {
-        const node = JSON.parse(readFileSync(p, "utf8"));
-        if (node["@id"]) nodes.set(node["@id"], node);
-      } catch { /* skip */ }
-    }
+/** 클래스 → 자기 자신과 모든 상위 클래스 (뼈대의 rdfs:subClassOf 를 따라) */
+export function loadSuperClasses(skeletonPath = SKELETON_PATH): Map<string, Set<string>> {
+  const parents = new Map<string, string[]>();
+  for (const item of asArray<RawNode>(readJson(skeletonPath)["@graph"])) {
+    const id = idOf(item);
+    if (!id) continue;
+    const supers = asArray(item["rdfs:subClassOf"]).map(idOf).filter((x): x is string => Boolean(x));
+    if (supers.length > 0) parents.set(id, supers);
   }
-}
-
-function getNodeType(node: any): string[] {
-  const t = node["@type"];
-  if (!t) return [];
-  return Array.isArray(t) ? t.map((x) => String(x).replace(/^safety:/, "")) : [String(t).replace(/^safety:/, "")];
-}
-
-function matchesObjectType(node: any, objectTypeId: string, objectTypes: Map<string, ObjectTypeSpec>): boolean {
-  const spec = objectTypes.get(objectTypeId);
-  if (!spec) return false;
-  const types = getNodeType(node);
-  // mapsToClass 매칭 + 부분 매칭 (예: WorkActivity ↔ work_activity)
-  const expected = spec.mapsToClass;
-  return types.some(
-    (t) =>
-      t === expected ||
-      t.toLowerCase() === expected.toLowerCase() ||
-      t === expected.toLowerCase().replace(/_/g, "") ||
-      // runtime_storage object types — 노드 미존재 허용 (예: SafetyIssue·CorrectiveAction)
-      spec.sourceCategory === "runtime_storage",
-  );
-}
-
-function getEdgeValues(node: any, predicate: string): string[] {
-  const v = node[predicate];
-  if (!v) return [];
-  if (Array.isArray(v)) {
-    return v
-      .map((x) => (typeof x === "string" ? x : (x?.["@id"] ?? "")))
-      .filter((s): s is string => typeof s === "string" && s.length > 0);
+  const closure = new Map<string, Set<string>>();
+  const collect = (cls: string, seen: Set<string>): void => {
+    if (seen.has(cls)) return;
+    seen.add(cls);
+    for (const parent of parents.get(cls) ?? []) collect(parent, seen);
+  };
+  for (const cls of parents.keys()) {
+    const seen = new Set<string>();
+    collect(cls, seen);
+    closure.set(cls, seen);
   }
-  if (typeof v === "string") return [v];
-  if (typeof v === "object" && v["@id"]) return [String(v["@id"])];
-  return [];
+  return closure;
 }
 
-async function main(): Promise<void> {
-  const { linkTypes, objectTypes } = loadProfile();
-  const nodes = new Map<string, any>();
-  walkJsonld(NODES_DIR, nodes);
+export function loadDeclarations(profilePath = PROFILE_PATH, skeletonPath = SKELETON_PATH): LinkDeclaration[] {
+  const declarations: LinkDeclaration[] = [];
+  const stripPrefix = (iri: string): string => (iri.startsWith(SAFETY_PREFIX) ? iri.slice(SAFETY_PREFIX.length) : iri);
 
-  console.log("LinkType source/target semantics 검증");
-  console.log(`  Profile LinkType (implemented): ${linkTypes.length}`);
-  console.log(`  Profile ObjectType:             ${objectTypes.size}`);
-  console.log(`  전체 그래프 노드:                ${nodes.size}`);
-  console.log();
+  const profileItems = asArray<RawNode>(readJson(profilePath)["@graph"]);
+  const classOfObjectType = new Map<string, string>();
+  for (const item of profileItems) {
+    if (!asArray(item["@type"]).includes("safety:ObjectType")) continue;
+    const id = idOf(item);
+    const cls = idOf(item["safety:mapsToClass"]);
+    if (id && cls) classOfObjectType.set(id, cls);
+  }
+  for (const item of profileItems) {
+    if (!asArray(item["@type"]).includes("safety:LinkType")) continue;
+    if (item["safety:implementationStatus"] !== IMPLEMENTED_STATUS) continue; // 실행 중 저장되는 관계는 그래프 노드가 없다
+    const from = classOfObjectType.get(idOf(item["safety:fromObjectType"]) ?? "");
+    const to = classOfObjectType.get(idOf(item["safety:toObjectType"]) ?? "");
+    const predicate = stripPrefix(String(item["safety:implementedByPredicate"] ?? ""));
+    if (!predicate || !from || !to) throw new Error(`운영 프로필의 관계 선언을 읽을 수 없음: ${idOf(item)}`);
+    declarations.push({ source: "profile", predicate, from, to });
+  }
 
-  const issues: DriftIssue[] = [];
-  const SAMPLE_SIZE = 5;
+  for (const item of asArray<RawNode>(readJson(skeletonPath)["@graph"])) {
+    if (!asArray(item["@type"]).some((t) => String(t).endsWith("ObjectProperty"))) continue;
+    const id = idOf(item);
+    const to = idOf(item["rdfs:range"]);
+    if (!id || !to) continue;
+    declarations.push({ source: "skeleton", predicate: stripPrefix(id), from: idOf(item["rdfs:domain"]), to });
+  }
+  return declarations;
+}
 
-  for (const lt of linkTypes) {
-    if (!lt.predicate) continue;
-    // 모든 노드에서 predicate 사용 검색
-    const usingNodes: Array<{ source: string; target: string }> = [];
-    for (const [sourceIri, node] of nodes.entries()) {
-      const targets = getEdgeValues(node, lt.predicate);
-      for (const target of targets) usingNodes.push({ source: sourceIri, target });
-      if (usingNodes.length >= SAMPLE_SIZE * 10) break; // sampling 위 추출 후 자름
+export function loadGraphNodes(dir = NODES_DIR): Map<string, GraphNode> {
+  const nodes = new Map<string, GraphNode>();
+  const walk = (current: string): void => {
+    for (const name of readdirSync(current)) {
+      const path = join(current, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (name.endsWith(".jsonld")) {
+        const raw = readJson(path) as RawNode;
+        const id = idOf(raw);
+        if (id) nodes.set(id, { id, file: relative(dir, path), raw });
+      }
     }
+  };
+  walk(dir);
+  return nodes;
+}
 
-    // 각 LinkType 별 sampling 검증
-    const sample = usingNodes.slice(0, SAMPLE_SIZE);
-    for (const edge of sample) {
-      const sourceNode = nodes.get(edge.source);
-      const targetNode = nodes.get(edge.target);
+export function loadBaseline(path = BASELINE_PATH): Baseline {
+  const raw = readJson(path);
+  return { profile: raw.profile ?? {}, skeleton: raw.skeleton ?? {} };
+}
 
-      // source / target 노드 존재 검증
-      if (!targetNode) {
-        // dangling target — runtime_storage 또는 외부 IRI 제외
-        if (!edge.target.startsWith("safety:") && !edge.target.startsWith("activity:") && !edge.target.startsWith("hazard:") && !edge.target.startsWith("control:") && !edge.target.startsWith("art:") && !edge.target.startsWith("doc:") && !edge.target.startsWith("annex:")) {
-          continue; // 외부 IRI (https://, file://)
+// ── 검사 ────────────────────────────────────────────────────────────
+/** 노드의 타입을 펼친 IRI 로 — 문맥 정의에 없는 이름은 RDF 에서 사라지므로 타입으로 세지 않는다 */
+function classesOf(node: RawNode, terms: Map<string, string>): string[] {
+  return asArray(node["@type"])
+    .map((t) => (typeof t === "string" ? (terms.get(t) ?? (t.includes(":") ? t : undefined)) : undefined))
+    .filter((x): x is string => Boolean(x));
+}
+
+/** 조합 이름에 쓰는 타입 표기 — 자체 어휘 클래스만, 접두 없이 */
+function typeLabel(classes: string[]): string {
+  const own = classes.filter((c) => c.startsWith(SAFETY_PREFIX)).map((c) => c.slice(SAFETY_PREFIX.length));
+  const shown = own.length > 0 ? own : classes;
+  return shown.length > 0 ? [...new Set(shown)].sort().join("+") : UNTYPED;
+}
+
+function conforms(classes: string[], declared: string | undefined, superClasses: Map<string, Set<string>>): boolean {
+  if (declared === undefined) return true;
+  return classes.some((c) => c === declared || (superClasses.get(c)?.has(declared) ?? false));
+}
+
+export function checkLinkEnds(
+  nodes: Map<string, GraphNode>,
+  declarations: LinkDeclaration[],
+  terms: Map<string, string>,
+  superClasses: Map<string, Set<string>>,
+): DeclarationResult[] {
+  return declarations.map((declaration) => {
+    const predicateIri = `${SAFETY_PREFIX}${declaration.predicate}`;
+    // 같은 IRI 로 펴지는 이름을 모두 읽는다 (이름이 아니라 IRI 가 같은 관계)
+    const fields = [...terms].filter(([, iri]) => iri === predicateIri).map(([term]) => term);
+    const pairs = new Map<string, PairStat>();
+    const missingTargets: string[] = [];
+    let total = 0;
+    let conforming = 0;
+    for (const node of nodes.values()) {
+      const subjectClasses = classesOf(node.raw, terms);
+      for (const field of fields) {
+        for (const value of asArray(node.raw[field])) {
+          const targetId = idOf(value);
+          if (!targetId) continue;
+          total++;
+          const target = nodes.get(targetId);
+          if (!target) {
+            missingTargets.push(`${declaration.predicate}: ${node.file} → ${targetId}`);
+            continue;
+          }
+          const targetClasses = classesOf(target.raw, terms);
+          if (conforms(subjectClasses, declaration.from, superClasses) && conforms(targetClasses, declaration.to, superClasses)) {
+            conforming++;
+            continue;
+          }
+          const pair = `${typeLabel(subjectClasses)}${PAIR_ARROW}${typeLabel(targetClasses)}`;
+          const stat = pairs.get(pair) ?? { pair, count: 0, examples: [] };
+          stat.count++;
+          if (stat.examples.length < EXAMPLES_PER_PAIR) stat.examples.push(`${node.file} → ${targetId}`);
+          pairs.set(pair, stat);
         }
-        // runtime_storage ObjectType 인 경우 허용
-        const toSpec = objectTypes.get(lt.toObjectType);
-        if (toSpec?.sourceCategory === "runtime_storage") continue;
-        issues.push({
-          severity: "MEDIUM",
-          linkType: lt.id,
-          predicate: lt.predicate,
-          source: edge.source,
-          target: edge.target,
-          hint: `target 노드 미존재 (dangling)`,
-        });
-        continue;
-      }
-
-      // source / target 의 ObjectType 매칭
-      if (sourceNode && !matchesObjectType(sourceNode, lt.fromObjectType, objectTypes)) {
-        const fromSpec = objectTypes.get(lt.fromObjectType);
-        const actualTypes = getNodeType(sourceNode).join(",");
-        issues.push({
-          severity: "MEDIUM",
-          linkType: lt.id,
-          predicate: lt.predicate,
-          source: edge.source,
-          expected: `from=${lt.fromObjectType} (mapsToClass=${fromSpec?.mapsToClass})`,
-          actual: `source @type=${actualTypes}`,
-          hint: `source 노드 @type 이 fromObjectType.mapsToClass 와 불일치`,
-        });
-      }
-      if (!matchesObjectType(targetNode, lt.toObjectType, objectTypes)) {
-        const toSpec = objectTypes.get(lt.toObjectType);
-        const actualTypes = getNodeType(targetNode).join(",");
-        issues.push({
-          severity: "MEDIUM",
-          linkType: lt.id,
-          predicate: lt.predicate,
-          target: edge.target,
-          expected: `to=${lt.toObjectType} (mapsToClass=${toSpec?.mapsToClass})`,
-          actual: `target @type=${actualTypes}`,
-          hint: `target 노드 @type 이 toObjectType.mapsToClass 와 불일치`,
-        });
       }
     }
-  }
+    return { declaration, total, conforming, deviations: [...pairs.values()].sort((a, b) => b.count - a.count), missingTargets };
+  });
+}
 
-  console.log(`발견 issues (sampling SAMPLE_SIZE=${SAMPLE_SIZE}):`);
-  console.log(`  HIGH:   ${issues.filter((i) => i.severity === "HIGH").length}`);
-  console.log(`  MEDIUM: ${issues.filter((i) => i.severity === "MEDIUM").length}`);
+export function compareWithBaseline(results: DeclarationResult[], baseline: Baseline): BaselineDiff {
+  const diff: BaselineDiff = { unexpected: [], stale: [], missingTargets: [] };
+  const seen = new Set<string>();
+  for (const result of results) {
+    const { source, predicate } = result.declaration;
+    const accepted = new Set(baseline[source][predicate] ?? []);
+    diff.missingTargets.push(...result.missingTargets);
+    for (const stat of result.deviations) {
+      seen.add(`${source}|${predicate}|${stat.pair}`);
+      if (!accepted.has(stat.pair)) diff.unexpected.push({ declaration: result.declaration, stat });
+    }
+  }
+  for (const source of ["profile", "skeleton"] as const) {
+    for (const [predicate, pairs] of Object.entries(baseline[source])) {
+      for (const pair of pairs) if (!seen.has(`${source}|${predicate}|${pair}`)) diff.stale.push({ source, predicate, pair });
+    }
+  }
+  // 같은 관계가 프로필·뼈대 양쪽에 선언돼 있으면 없는 대상이 두 번 잡힌다
+  diff.missingTargets = [...new Set(diff.missingTargets)];
+  return diff;
+}
+
+// ── 검사기 자체 점검 ────────────────────────────────────────────────
+/** 잘못 만든 사본이 실제로 걸리는지 — 걸리지 않는 항목의 설명을 돌려준다 */
+export function selfCheck(
+  nodes: Map<string, GraphNode>,
+  declarations: LinkDeclaration[],
+  terms: Map<string, string>,
+  superClasses: Map<string, Set<string>>,
+  baseline: Baseline,
+): string[] {
+  const failures: string[] = [];
+  const firstOf = (cls: string): GraphNode | undefined => [...nodes.values()].find((n) => classesOf(n.raw, terms).includes(cls));
+  const hazard = firstOf("safety:Hazard");
+  const control = firstOf("safety:ControlMeasure");
+  const activity = firstOf("safety:WorkActivity");
+  const hasHazard = declarations.filter((d) => d.predicate === "hasHazard");
+  if (!hazard || !control || !activity || hasHazard.length === 0) return ["자체 점검에 쓸 노드·선언(Hazard·ControlMeasure·WorkActivity·hasHazard)을 찾지 못함"];
+
+  const withNode = (id: string, raw: RawNode): Map<string, GraphNode> => new Map(nodes).set(id, { id, file: `self-check/${id}`, raw });
+  const run = (mutated: Map<string, GraphNode>): BaselineDiff =>
+    compareWithBaseline(checkLinkEnds(mutated, hasHazard, terms, superClasses), { profile: { hasHazard: baseline.profile.hasHazard ?? [] }, skeleton: { hasHazard: baseline.skeleton.hasHazard ?? [] } });
+
+  // 1. 대상 타입이 틀린 관계 (위험요인 자리에 대책)
+  const wrongTarget = run(withNode("self-check:wrong-target", { "@id": "self-check:wrong-target", "@type": "Activity", hasHazard: [control.id] }));
+  if (!wrongTarget.unexpected.some((u) => u.stat.pair === `WorkActivity${PAIR_ARROW}ControlMeasure`)) failures.push("대상 타입이 틀린 관계(작업 → 대책)를 잡지 못함");
+
+  // 2. 주어 타입이 틀린 관계 (대책이 위험요인을 가진다)
+  const wrongSubject = run(withNode("self-check:wrong-subject", { "@id": "self-check:wrong-subject", "@type": "Control", hasHazard: [hazard.id] }));
+  if (!wrongSubject.unexpected.some((u) => u.stat.pair === `ControlMeasure${PAIR_ARROW}Hazard`)) failures.push("주어 타입이 틀린 관계(대책 → 위험요인)를 잡지 못함");
+
+  // 3. 대상 노드가 없는 관계
+  const dangling = run(withNode("self-check:dangling", { "@id": "self-check:dangling", "@type": "Activity", hasHazard: ["hazard:self-check-none"] }));
+  if (dangling.missingTargets.length !== 1) failures.push("대상 노드가 없는 관계를 잡지 못함");
+
+  // 4. 같은 IRI 로 펴지는 타입 이름은 같은 타입 — 선언대로인 관계는 걸리지 않는다
+  const sameClass = run(withNode("self-check:same-class", { "@id": "self-check:same-class", "@type": "Activity", hasHazard: [hazard.id] }));
+  if (sameClass.unexpected.length !== 0 || sameClass.missingTargets.length !== 0) failures.push("선언대로인 관계(작업 → 위험요인)를 어긋남으로 셈");
+
+  // 5. 문맥 정의에 없는 타입 이름은 타입으로 세지 않는다
+  const unknownType = run(withNode("self-check:unknown-type", { "@id": "self-check:unknown-type", "@type": "NoSuchTypeName", hasHazard: [hazard.id] }));
+  if (!unknownType.unexpected.some((u) => u.stat.pair === `${UNTYPED}${PAIR_ARROW}Hazard`)) failures.push("문맥 정의에 없는 타입 이름을 가진 주어를 잡지 못함");
+
+  // 6. 그래프에 없는 조합이 기준선에 남아 있으면 낡은 기준선
+  const stale = compareWithBaseline(checkLinkEnds(nodes, hasHazard, terms, superClasses), {
+    profile: { hasHazard: [...(baseline.profile.hasHazard ?? []), `ControlMeasure${PAIR_ARROW}Hazard`] },
+    skeleton: { hasHazard: baseline.skeleton.hasHazard ?? [] },
+  });
+  if (!stale.stale.some((s) => s.pair === `ControlMeasure${PAIR_ARROW}Hazard`)) failures.push("그래프에 없는 조합이 기준선에 남은 것을 잡지 못함");
+
+  return failures;
+}
+
+// ── 실행 ────────────────────────────────────────────────────────────
+function describe(declaration: LinkDeclaration): string {
+  const short = (cls: string | undefined): string => (cls === undefined ? "(선언 없음)" : cls.startsWith(SAFETY_PREFIX) ? cls.slice(SAFETY_PREFIX.length) : cls);
+  const where = declaration.source === "profile" ? "프로필" : "뼈대";
+  return `[${where}] ${declaration.predicate}: ${short(declaration.from)}${PAIR_ARROW}${short(declaration.to)}`;
+}
+
+function main(): void {
+  const showPairs = process.argv.includes("--pairs");
+  const terms = loadTermMap();
+  const superClasses = loadSuperClasses();
+  const declarations = loadDeclarations();
+  const nodes = loadGraphNodes();
+  const baseline = loadBaseline();
+
+  const results = checkLinkEnds(nodes, declarations, terms, superClasses);
+  const diff = compareWithBaseline(results, baseline);
+
+  console.log("관계 양끝 타입 전수 대조");
+  console.log(`  그래프 노드 ${nodes.size} · 관계 선언 ${declarations.length} (프로필 ${declarations.filter((d) => d.source === "profile").length} · 뼈대 ${declarations.filter((d) => d.source === "skeleton").length})`);
   console.log();
+  for (const result of results) {
+    if (result.total === 0) continue;
+    const outside = result.deviations.reduce((sum, d) => sum + d.count, 0);
+    console.log(`${describe(result.declaration)} — 관계 ${result.total} · 선언대로 ${result.conforming} · 선언 밖 ${outside} (조합 ${result.deviations.length}종)`);
+    if (showPairs) for (const stat of result.deviations) console.log(`    ${String(stat.count).padStart(6)}  ${stat.pair}   예: ${stat.examples[0]}`);
+  }
+  const unused = results.filter((r) => r.total === 0).map((r) => r.declaration.predicate);
+  if (unused.length > 0) console.log(`\n그래프에 관계가 하나도 없는 선언 ${unused.length}개: ${[...new Set(unused)].join(", ")}`);
 
-  for (const sev of ["HIGH", "MEDIUM"] as const) {
-    const list = issues.filter((i) => i.severity === sev);
-    if (list.length === 0) continue;
-    console.log(`[${sev}] ${list.length} 건`);
-    // LinkType 별 그룹
-    const byLink: Record<string, DriftIssue[]> = {};
-    for (const i of list) (byLink[i.linkType] ||= []).push(i);
-    for (const [link, items] of Object.entries(byLink)) {
-      console.log(`  [${link}] ${items.length} 건`);
-      for (const item of items.slice(0, 3)) {
-        console.log(`    · ${item.hint}`);
-        if (item.source) console.log(`      source: ${item.source}`);
-        if (item.target) console.log(`      target: ${item.target}`);
-        if (item.expected) console.log(`      expected: ${item.expected}`);
-        if (item.actual) console.log(`      actual: ${item.actual}`);
-      }
-    }
-    console.log();
+  const outsideTotal = results.reduce((sum, r) => sum + r.deviations.length, 0);
+  console.log(`\n선언 밖 조합 ${outsideTotal}종 — 기준선에 있음 ${outsideTotal - diff.unexpected.length} · 기준선에 없음 ${diff.unexpected.length}`);
+
+  if (diff.unexpected.length > 0) {
+    console.error(`\n✗ 기준선에 없는 선언 밖 조합 ${diff.unexpected.length}종`);
+    for (const { declaration, stat } of diff.unexpected.slice(0, MAX_LISTED)) console.error(`  ${describe(declaration)}\n      ${stat.count}건  ${stat.pair}   예: ${stat.examples[0]}`);
+  }
+  if (diff.missingTargets.length > 0) {
+    console.error(`\n✗ 대상 노드가 없는 관계 ${diff.missingTargets.length}건`);
+    for (const line of diff.missingTargets.slice(0, MAX_LISTED)) console.error(`  ${line}`);
+  }
+  if (diff.stale.length > 0) {
+    console.error(`\n✗ 기준선에 있지만 그래프에 없는 조합 ${diff.stale.length}종 — 기준선에서 지울 것`);
+    for (const s of diff.stale.slice(0, MAX_LISTED)) console.error(`  [${s.source}] ${s.predicate}: ${s.pair}`);
   }
 
-  const high = issues.filter((i) => i.severity === "HIGH").length;
-  if (high > 0) {
-    console.error(`✗ HIGH ${high} 건 — LinkType semantics drift. release blocker.`);
+  const selfFailures = selfCheck(nodes, declarations, terms, superClasses, baseline);
+  if (selfFailures.length > 0) {
+    console.error(`\n✗ 검사기 자체 점검 실패 ${selfFailures.length}건`);
+    for (const line of selfFailures) console.error(`  ${line}`);
+  } else {
+    console.log("검사기 자체 점검 6건 통과 (틀린 대상 타입·틀린 주어 타입·없는 대상·같은 IRI 의 타입 이름·문맥에 없는 타입 이름·낡은 기준선)");
+  }
+
+  if (diff.unexpected.length > 0 || diff.missingTargets.length > 0 || diff.stale.length > 0 || selfFailures.length > 0) {
+    console.error(`\n❌ FAIL — 새 조합은 관계의 양끝을 바로잡거나, 맞는 쓰임이면 선언을 고친다 (기준선에 더하는 것은 결정을 미룰 때만)`);
     process.exit(1);
   }
-  console.log(`✓ HIGH 0 건 — LinkType source/target type 정합 OK`);
-  process.exit(0);
+  console.log(`\n✅ 새 어긋남 없음 — 선언 밖 조합은 모두 기준선에 있는 것`);
 }
 
-main().catch((e) => {
-  console.error(`[verify-link-type-semantics] fatal:`, e);
-  process.exit(1);
-});
+const invokedDirectly = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  try {
+    main();
+  } catch (error) {
+    console.error("[verify-link-type-semantics] fatal:", error);
+    process.exit(1);
+  }
+}
