@@ -7,13 +7,13 @@
   ],
   "docId": "safety_certification_application",
   "title": "안전인증 신청 (별지 42호)",
-  "description": "산안법 제83조 안전인증대상 기계·기구·방호장치·보호구 제조·수입 시 안전인증 신청. KCs 마크 부착 근거.",
+  "description": "산안법 제84조 안전인증대상 기계·기구·방호장치·보호구 제조·수입 시 안전인증 신청 (시행규칙 제108조 — 별지 제42호서식을 안전인증기관에 제출). KCs 마크 부착 근거.",
   "cycle": "cyc:ad_hoc",
   "trigger": "인증대상 제품 제조·수입 시",
   "legalBasis": [
-    "art:산안법:83",
-    "art:산안법시행규칙:74",
-    "art:산안법:80"
+    "art:산안법:84",
+    "art:산안법시행규칙:108",
+    "art:산안법:83"
   ],
   "verificationStatus": "verified",
   "_meta": {
@@ -39,7 +39,7 @@
     {
       "key": "applicantName",
       "label": "제조·수입자 회사명·주소",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "도로명 주소 우선. 지번 주소는 보조.",
       "examples": [
         "서울특별시 강남구 테헤란로 123"
@@ -48,7 +48,7 @@
     {
       "key": "businessNo",
       "label": "사업자등록번호",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "10자리 숫자 (사업자등록번호) 또는 13자리 숫자 (법인등록번호). 하이픈 포함 표기 권장.",
       "examples": [
         "123-45-67890",
@@ -58,7 +58,7 @@
     {
       "key": "representative",
       "label": "대표자 성명",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "법인등기부등본 상의 대표자 성명. 외국인은 영문 + 한글 병기.",
       "examples": [
         "황 룡",
@@ -69,7 +69,7 @@
     {
       "key": "contact",
       "label": "연락처 (24시간)",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "본인 휴대전화. 010-XXXX-XXXX.",
       "examples": [
         "010-1234-5678"
@@ -114,7 +114,7 @@
     {
       "key": "applicationDate",
       "label": "신청 일자",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "인증 신청 접수일.",
       "examples": [
         "2026-04-29"
@@ -123,7 +123,7 @@
     {
       "key": "result",
       "label": "인증 결과 (적합/부적합)",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "적합 / 부적합 + 부적합 시 시정 사항.",
       "examples": [
         "적합"
@@ -132,7 +132,7 @@
     {
       "key": "kcsNumber",
       "label": "KCs 인증번호",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "인증 발급 번호 (KCs-AB-XXXX-XXXX).",
       "examples": [
         "KCs-CR-2026-0042"
@@ -141,7 +141,7 @@
     {
       "key": "validUntil",
       "label": "유효기간",
-      "source": "산안법 제83조 + 시행규칙 제74조",
+      "source": "산안법 제84조 + 시행규칙 제108조",
       "inputGuide": "인증 유효기간 (보통 3년).",
       "examples": [
         "2026-05-01 ~ 2029-04-30 (3년)"
@@ -152,12 +152,12 @@
     {
       "rule": "필수 — 인증품목 + 모델 + 시험성적서",
       "severity": "manual_review",
-      "legalBasis": "art:산안법:83"
+      "legalBasis": "art:산안법:84"
     },
     {
       "rule": "필수 — KCs 마크 부착 + 인증서 번호",
       "severity": "manual_review",
-      "legalBasis": "art:산안법시행규칙:74"
+      "legalBasis": "art:산안법시행규칙:108"
     }
   ],
   "guidedBy": [
@@ -226,7 +226,7 @@
     },
     {
       "title": "2. 안전인증 신청 (별지 제42호)",
-      "legalSource": "산안법 제93조 + 시행규칙 제107조 별지 제42호",
+      "legalSource": "산안법 제84조 + 시행규칙 제108조 별지 제42호",
       "fields": [
         {
           "key": "applicantInfo",

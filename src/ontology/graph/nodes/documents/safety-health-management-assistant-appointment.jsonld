@@ -6,8 +6,8 @@
     "DigitalDocument"
   ],
   "docId": "safety_health_management_assistant_appointment",
-  "title": "안전보건관리담당자 선임 보고",
-  "description": "20인 이상 50인 미만 사업장 안전보건관리담당자 선임 (산안법 제19조 + 시행규칙 제43조)",
+  "title": "안전보건관리담당자 선임 기록",
+  "description": "상시근로자 20명 이상 50명 미만인 제조업·임업 등 5개 업종 사업장의 안전보건관리담당자 선임 기록 (산안법 제19조 + 시행령 제24조). 고용노동부에 내는 보고 서식은 없다 — 선임 사실과 업무 수행을 증명하는 서류를 갖추어 둔다.",
   "cycle": "cyc:ad_hoc",
   "trigger": "사업장 성립·변경·이직 시",
   "applicableWhen": {
@@ -16,7 +16,7 @@
   },
   "legalBasis": [
     "art:산안법:19",
-    "art:산안법시행규칙:43"
+    "art:산안법시행령:24"
   ],
   "requiredFields": [
     {
@@ -87,7 +87,7 @@
     {
       "rule": "자격 요건 충족 명시",
       "severity": "manual_review",
-      "legalBasis": "art:산안법시행규칙:43"
+      "legalBasis": "art:산안법시행령:24"
     }
   ],
   "sections": [
@@ -138,8 +138,8 @@
       ]
     },
     {
-      "title": "2. 안전보건관리담당자 선임 (별지 제24호)",
-      "legalSource": "산안법 제19조 + 시행령 제24조 + 별지 제24호",
+      "title": "2. 안전보건관리담당자 선임",
+      "legalSource": "산안법 제19조 + 시행령 제24조 (보고 서식 없음 — 선임 사실·업무 수행 증명 서류 비치)",
       "fields": [
         {
           "key": "appointeeName",
@@ -173,11 +173,11 @@
         },
         {
           "key": "reportToMOEL",
-          "label": "고용노동부 보고 (14일 내)",
+          "label": "선임 사실·업무 수행 증명 서류 비치",
           "required": true,
-          "inputGuide": "별지 제24호 제출.",
+          "inputGuide": "선임 사실과 업무 수행을 증명할 수 있는 서류를 갖추어 둔다 (시행령 제24조제4항). 고용노동부에 내는 보고 서식은 없다.",
           "examples": [
-            "2026-05-10 강남고용노동지청 제출"
+            "2026-05-10 선임서·교육 이수증·업무 수행 기록 비치"
           ],
           "checkPoints": []
         }
@@ -264,9 +264,6 @@
     }
   ],
   "iso45001Class": "iso45001:Workplace",
-  "annexReference": [
-    "annex:산안법시행규칙:서식24"
-  ],
   "relatedDocs": [
     "doc:on_appointment/safety_health_manager_appointment"
   ],

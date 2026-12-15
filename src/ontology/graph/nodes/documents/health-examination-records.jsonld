@@ -129,7 +129,7 @@
   ],
   "retention": "5년 (시행규칙 제241조) / **CMR 물질 30년**",
   "standardForm": {
-    "source": "산안법 시행규칙 별지 + 건강진단기관",
+    "source": "산안법 시행규칙 별지 제84호(일반)·제85호(특수·배치전·수시·임시) — 건강진단기관이 작성해 사업주에게 송부 (시행규칙 제209조제3항)",
     "sourceUrl": "https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&joNo=020100000",
     "requiredFields": [
       "근로자 인적사항 (성명·생년월일·소속·직종)",
@@ -238,7 +238,8 @@
     "art:산안법:130",
     "art:산안법:131",
     "art:산안법시행규칙:201",
-    "art:산안법시행규칙:241"
+    "art:산안법시행규칙:241",
+    "art:산안법시행규칙:209"
   ],
   "appliesToActivities": [
     "activity:general_workplace_safety",
@@ -295,7 +296,7 @@
     },
     {
       "title": "2. 일반·특수 건강진단 결과",
-      "legalSource": "산안법 제129조·제130조 + 시행규칙 별지 제85호",
+      "legalSource": "산안법 제129조·제130조 + 시행규칙 제209조 — 일반건강진단은 별지 제84호, 특수·배치전·수시·임시건강진단은 별지 제85호",
       "fields": [
         {
           "key": "examType",
@@ -418,6 +419,7 @@
   ],
   "iso45001Class": "iso45001:Worker",
   "annexReference": [
+    "annex:산안법시행규칙:서식84",
     "annex:산안법시행규칙:서식85"
   ],
   "hasHazard": [

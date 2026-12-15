@@ -1758,13 +1758,18 @@ function renderContextHumanFriendly(d) {
   }
 
   // 4. 공식 양식
-  if (d.annex && d.annex.iri) {
+  var annexes = d.annexes && d.annexes.length ? d.annexes : (d.annex && d.annex.iri ? [d.annex] : []);
+  if (annexes.length) {
     parts.push('<section class="ctx-section"><h4 class="ctx-h"><span class="material-symbols-outlined">description</span> 공식 양식</h4>');
-    if (d.annex.found) {
-      parts.push('<div class="ctx-callout">' + escapeHtml(d.annex.annexKind + ' 제' + d.annex.annexNumber + '호 — ' + d.annex.title) + '</div>');
-    } else {
-      parts.push('<div class="ctx-callout warn">매핑됐으나 노드 없음: ' + escapeHtml(d.annex.iri) + '</div>');
-    }
+    annexes.forEach(function (a) {
+      if (a.found) {
+        var branch = /^(\\d+)-(\\d+)$/.exec(a.annexNumber || '');
+        var no = branch ? branch[1] + '호의' + branch[2] : a.annexNumber + '호';
+        parts.push('<div class="ctx-callout">' + escapeHtml(a.annexKind + ' 제' + no + ' — ' + a.title) + '</div>');
+      } else {
+        parts.push('<div class="ctx-callout warn">매핑됐으나 노드 없음: ' + escapeHtml(a.iri) + '</div>');
+      }
+    });
     parts.push('</section>');
   }
 

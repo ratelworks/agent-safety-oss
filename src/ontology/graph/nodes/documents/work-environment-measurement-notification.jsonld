@@ -6,8 +6,8 @@
     "DigitalDocument"
   ],
   "docId": "work_environment_measurement_notification",
-  "title": "작업환경측정 결과 통보 (별지 84호)",
-  "description": "작업환경측정 실시 결과를 근로자·산업보건의·노조에 통보하는 서식. 산안법 제125조 + 시행규칙 제188조 별지 제84호.",
+  "title": "작업환경측정 결과 통보",
+  "description": "작업환경측정 결과를 해당 작업장의 근로자에게 알린 사실을 남기는 기록 (산안법 제125조제6항). 산업안전보건위원회나 근로자대표가 요구하면 설명회를 연다 (같은 조 제7항). 법정 서식은 없다 — 관할 지방고용노동관서에 내는 결과보고서(별지 제82호)·결과표(별지 제83호)는 작업환경측정 결과보고서 문서에서 다룬다.",
   "cycle": "cyc:semi_annual",
   "trigger": "작업환경측정 실시 후 30일 이내 (반기 1회)",
   "legalBasis": [
@@ -18,14 +18,14 @@
   ],
   "officialFormSpec": {
     "formId": "annex84_wem_notification",
-    "officialName": "산업안전보건법 시행규칙 [별지 제84호서식] 작업환경측정 결과 통보서",
-    "formMatchType": "법령 별지 호 양식 (작성·통보 의무)",
+    "officialName": "작업환경측정 결과 통보 기록 (법정 서식 없음 — 자체 양식)",
+    "formMatchType": "자체 양식 (근로자에게 알릴 의무 — 산안법 제125조제6항)",
     "license": "공공누리 - 출처 법제처 / 고용노동부"
   },
   "sections": [
     {
       "title": "1. 사업장 정보",
-      "legalSource": "별지 제84호 ① 사업장",
+      "legalSource": "자체 양식 ① 사업장",
       "fields": [
         {
           "key": "siteName",
@@ -81,7 +81,7 @@
     },
     {
       "title": "2. 측정 정보",
-      "legalSource": "별지 제84호 ② 측정 + ③ 측정기관",
+      "legalSource": "자체 양식 ② 측정 + ③ 측정기관",
       "fields": [
         {
           "key": "measurePeriod",
@@ -131,7 +131,7 @@
     },
     {
       "title": "3. 측정 항목 / 결과",
-      "legalSource": "별지 제84호 ④ 측정결과 + 시행규칙 제189조",
+      "legalSource": "자체 양식 ④ 측정결과 + 시행규칙 제189조",
       "fields": [
         {
           "key": "measurementResults",
@@ -186,18 +186,18 @@
     },
     {
       "title": "4. 측정 결과 통보 (의무)",
-      "legalSource": "산안법 제125조 ⑤ + 시행규칙 제188조 ② (30일 이내 통보)",
+      "legalSource": "산안법 제125조 ⑥ (근로자에게 알림) · ⑦ (요구 시 설명회)",
       "fields": [
         {
           "key": "notifiedToWorkers",
           "label": "근로자 통보 일자 + 방법",
           "required": true,
-          "inputGuide": "측정 후 30일 이내 근로자 전원에게 통보. 게시판·교육·서면 등.",
+          "inputGuide": "측정 결과를 해당 작업장의 근로자(관계수급인 근로자 포함)에게 알린다. 게시판·교육·서면 등. 알리는 기한을 날짜로 정한 조문은 없다 — 30일은 관할 지방고용노동관서 보고 기한이다 (시행규칙 제188조제1항).",
           "examples": [
             "2026-04-29 게시판 게시 + 4월 안전보건교육 시 설명 + 작업조별 통보문 배포"
           ],
           "checkPoints": [
-            "30일 이내 통보 의무"
+            "근로자에게 알릴 의무 (산안법 제125조제6항)"
           ]
         },
         {
@@ -230,14 +230,14 @@
             "2026-04-29 KRAS 시스템 등록 (등록번호 KR-2026-0429-001)"
           ],
           "checkPoints": [
-            "30일 이내 KRAS 제출 의무"
+            "시료채취를 마친 날부터 30일 이내 제출 (시행규칙 제188조제1항)"
           ]
         }
       ]
     },
     {
       "title": "5. 결재 / 첨부",
-      "legalSource": "별지 제84호 ⑤ 작성자·결재",
+      "legalSource": "자체 양식 ⑤ 작성자·결재",
       "fields": [
         {
           "key": "compilerSign",
@@ -296,7 +296,7 @@
       ]
     },
     {
-      "rule": "근로자 30일 이내 통보 + KRAS 제출",
+      "rule": "근로자에게 결과 알림 (산안법 제125조제6항) + 관할 지방고용노동관서 보고는 시료채취를 마친 날부터 30일 이내 (시행규칙 제188조제1항)",
       "severity": "blocker",
       "legalBasis": "art:산안법시행규칙:188",
       "checkFields": [
@@ -357,7 +357,7 @@
     "documentCategory": "report",
     "licenseHint": "공공누리 - 출처 법제처 + 고용노동부",
     "alignedAt": "2026-04-29",
-    "alignSource": "산안법 시행규칙 제188조 별지 제84호 서식 매핑",
+    "alignSource": "산안법 제125조제6항·제7항 — 법정 서식 없음 (자체 양식)",
     "guidedByInferredAt": "2026-05-24",
     "guidedByInferenceSource": "legalBasis_traversal"
   },
@@ -380,9 +380,6 @@
     "entity:moel"
   ],
   "iso45001Class": "iso45001:Audit",
-  "annexReference": [
-    "annex:산안법시행규칙:서식84"
-  ],
   "relatedDocs": [
     "doc:semi_annual/work_environment_measurement",
     "doc:continuous/msds_register"

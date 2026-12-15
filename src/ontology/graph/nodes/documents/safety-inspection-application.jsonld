@@ -6,13 +6,13 @@
     "DigitalDocument"
   ],
   "docId": "safety_inspection_application",
-  "title": "안전검사 신청 (별지 48호)",
+  "title": "안전검사 신청 (별지 50호)",
   "description": "산안법 제93조 안전검사 대상 기계·기구(프레스·전단기·크레인·리프트·압력용기 등) 사용사업주가 정기적으로 받는 검사. 합격 표시(검사필증) 부착.",
   "cycle": "cyc:ad_hoc",
   "trigger": "검사주기 도래 시 (대상별 1~3년)",
   "legalBasis": [
     "art:산안법:93",
-    "art:산안법시행규칙:86"
+    "art:산안법시행규칙:124"
   ],
   "verificationStatus": "verified",
   "_meta": {
@@ -38,7 +38,7 @@
     {
       "key": "applicantName",
       "label": "사용 사업주 회사명·소재지",
-      "source": "산안법 제93조 + 시행규칙 제86조",
+      "source": "산안법 제93조 + 시행규칙 제124조",
       "inputGuide": "사업장·현장 도로명 주소.",
       "examples": [
         "서울특별시 강남구 삼성로 456"
@@ -47,7 +47,7 @@
     {
       "key": "siteAddress",
       "label": "검사 대상 사업장",
-      "source": "산안법 제93조 + 시행규칙 제86조",
+      "source": "산안법 제93조 + 시행규칙 제124조",
       "inputGuide": "본 안전검사 대상 사업장.",
       "examples": [
         "황룡건설(주) 삼성동 신축공사 현장"
@@ -56,7 +56,7 @@
     {
       "key": "representative",
       "label": "대표자·안전관리자",
-      "source": "산안법 제93조 + 시행규칙 제86조",
+      "source": "산안법 제93조 + 시행규칙 제124조",
       "inputGuide": "대표자 + 안전관리자 성명.",
       "examples": [
         "대표 황룡 / 안전관리자 김안전 (산업안전기사)"
@@ -131,7 +131,7 @@
     {
       "rule": "필수 — 검사필증 부착 + 다음 검사일 명시",
       "severity": "manual_review",
-      "legalBasis": "art:산안법시행규칙:86"
+      "legalBasis": "art:산안법시행규칙:124"
     }
   ],
   "guidedBy": [
@@ -207,8 +207,8 @@
       ]
     },
     {
-      "title": "2. 안전검사 신청 (별지 제48호)",
-      "legalSource": "산안법 제95조 + 시행규칙 제125조 별지 제48호",
+      "title": "2. 안전검사 신청 (별지 제50호)",
+      "legalSource": "산안법 제93조 + 시행규칙 제124조 별지 제50호",
       "fields": [
         {
           "key": "applicantInfo",
@@ -316,7 +316,7 @@
   ],
   "iso45001Class": "iso45001:Workplace",
   "annexReference": [
-    "annex:산안법시행규칙:서식48"
+    "annex:산안법시행규칙:서식50"
   ],
   "relatedDocs": [
     "doc:as_needed/voluntary_inspection_program",

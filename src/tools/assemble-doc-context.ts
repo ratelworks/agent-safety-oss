@@ -82,6 +82,14 @@ interface AssembledContext {
     annexKind?: string;
     title?: string;
   };
+  /** 문서가 가리키는 서식 전부 (annex 는 그 첫 항목) */
+  annexes: Array<{
+    iri: string;
+    found: boolean;
+    annexNumber?: string;
+    annexKind?: string;
+    title?: string;
+  }>;
   relatedDocs: Array<{
     iri: string;
     found: boolean;
@@ -138,6 +146,12 @@ function computeScore(doc: any): number {
   if (doc.relatedDocs) s++;
   if (doc.iso45001Class) s++;
   return s;
+}
+
+/** 서식 번호 표기 — 가지 번호 "3-2" 는 법령 표기대로 "제3호의2" */
+export function annexLabel(kind: string | undefined, number: string | undefined): string {
+  const m = /^(\d+)-(\d+)$/.exec(number ?? "");
+  return `${kind ?? "서식"} 제${m ? `${m[1]}호의${m[2]}` : `${number ?? "?"}호`}`;
 }
 
 function asArray<T>(v: T | T[] | undefined | null): T[] {
@@ -257,17 +271,21 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   }
 
   // 5. Annex (양식)
+  // 문서가 가리키는 서식을 모두 싣는다 — 선임·해임, 일반·건설업처럼 여러 장이면 첫 장만 보여서는 안 된다.
   const annexIris = asArray<string>(docNode.annexReference);
-  const annexIri = annexIris[0] ?? null;
-  const annexNode = annexIri ? getNode(annexIri) : null;
-  if (annexIri && !annexNode) unresolved.push(annexIri);
-  const annex = {
-    iri: annexIri,
-    found: !!annexNode,
-    annexNumber: annexNode?.annexNumber,
-    annexKind: annexNode?.annexKind,
-    title: annexNode?.title,
-  };
+  const annexes = annexIris.map((iri) => {
+    const node = getNode(iri);
+    if (!node) unresolved.push(iri);
+    return {
+      iri,
+      found: !!node,
+      annexNumber: node?.annexNumber as string | undefined,
+      annexKind: node?.annexKind as string | undefined,
+      title: node?.title as string | undefined,
+    };
+  });
+  // annex 는 예전 응답 모양(첫 서식 하나) — 이 칸을 읽는 쪽을 위해 남긴다.
+  const annex: AssembledContext["annex"] = annexes[0] ?? { iri: null, found: false };
 
   // 6. relatedDocs
   const relatedIris = asArray<string>(docNode.relatedDocs);
@@ -379,12 +397,13 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     controls, // 1-hop direct controls (doc → mitigatedBy)
     controlsViaHazards, // 2-hop indirect controls (doc → hasHazard → mitigatedBy)
     annex,
+    annexes,
     relatedDocs,
     koshaGuides,
     lifecycle,
     requiredFields,
     meta: {
-      totalReferences: legalBasis.length + hazards.length + controls.length + controlsViaHazards.length + (annexIri ? 1 : 0) + relatedDocs.length + koshaGuides.length,
+      totalReferences: legalBasis.length + hazards.length + controls.length + controlsViaHazards.length + annexes.length + relatedDocs.length + koshaGuides.length,
       // decision 005: koshaGuides 가 totalReferences 에는 포함되는데 resolved 에 누락되어
       // "33/47 ✅" 같은 모순(14건=koshaGuides 누락) 발생 → resolved 에도 합산.
       resolvedReferences:
@@ -392,7 +411,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
         hazards.filter((x) => x.found).length +
         controls.filter((x) => x.found).length +
         controlsViaHazards.filter((x) => x.found).length +
-        (annex.found ? 1 : 0) +
+        annexes.filter((x) => x.found).length +
         relatedDocs.filter((x) => x.found).length +
         koshaGuides.filter((x) => x.found).length,
       unresolvedRefs: unresolved,
@@ -446,14 +465,16 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     lines.push("");
   }
 
-  if (ctx.annex.iri) {
+  if (ctx.annexes.length > 0) {
     lines.push(`## 📄 공식 양식`);
     lines.push("");
-    if (ctx.annex.found) {
-      lines.push(`- ${ctx.annex.annexKind} 제${ctx.annex.annexNumber}호 — ${ctx.annex.title}`);
-      lines.push(`  - IRI: \`${ctx.annex.iri}\``);
-    } else {
-      lines.push(`- ❌ \`${ctx.annex.iri}\` (미존재)`);
+    for (const a of ctx.annexes) {
+      if (a.found) {
+        lines.push(`- ${annexLabel(a.annexKind, a.annexNumber)} — ${a.title}`);
+        lines.push(`  - IRI: \`${a.iri}\``);
+      } else {
+        lines.push(`- ❌ \`${a.iri}\` (미존재)`);
+      }
     }
     lines.push("");
   }
