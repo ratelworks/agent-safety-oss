@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">agent-safety-oss · 건설현장 안전문서, 작성부터 검토까지</title>
+  <desc id="desc">건설현장의 타워크레인과 골조 앞에 점검표와 노란 안전모가 놓여 있습니다.</desc>
+  <defs>
+    <linearGradient id="sky">
+      <stop stop-color="#0a1c30"/><stop offset=".52" stop-color="#0d2b43"/><stop offset="1" stop-color="#115060"/>
+    </linearGradient>
+    <linearGradient id="shell" x1="0" y1="0" x2="0.25" y2="1">
+      <stop stop-color="#ffe46b"/><stop offset=".65" stop-color="#ffc52e"/><stop offset="1" stop-color="#f49c17"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#7fc9cf" stroke-opacity=".13"/>
+    </pattern>
+    <pattern id="deck" width="34" height="26" patternUnits="userSpaceOnUse">
+      <path fill="#0f344a" d="M0 0h34v26H0z"/><path fill="none" stroke="#47808d" stroke-width="2" d="M2 0v26M0 24h34"/>
+    </pattern>
+    <g id="tick">
+      <rect width="23" height="23" rx="5" fill="#12756f"/>
+      <path d="m5 12 4 4 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <rect width="1200" height="320" fill="url(#sky)"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <!-- 시공 중인 골조와 타워크레인 -->
+  <g opacity=".72">
+    <path d="M477 320v-40h68v-52h81v41h53v-82h123v62h176v-24h107v-93h115v188" fill="#124054"/>
+    <path d="M529 320v-47h88v-67h80v114m361 0V168h84v-64h58v216" fill="url(#deck)" stroke="#6395a0" stroke-width="2"/>
+    <path d="M532 273v-14h82m6-53v-23m12 23v-23m26 23v-23m20 23v-23m-60 11h79m365-26v-19h80m6-45V87m19 17V87m22 17V87m-46 6h57" stroke="#81aeb2" stroke-width="2" fill="none"/>
+    <g stroke="#87c4c5" stroke-width="2.6" stroke-linejoin="round" fill="none">
+      <path d="M700 320V81h25v239M700 81l25 24-25 24 25 24-25 24 25 24-25 24 25 24-25 24 25 24-24 23M725 81l-25 24 25 24-25 24 25 24-25 24 25 24-25 24 25 24-25 24 24 23"/>
+      <path d="M566 81V66h310l30 15ZM569 65l143-46 151 47m-239 0 88-47 58 47M699 66l13-47 14 47"/>
+      <path d="m567 81 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15 15-15 15 15"/>
+      <path d="M584 82v61h10V82m-5 61v10q10 10 14 0m-13-7h-3m108-62v15h-22V84z"/>
+      <path fill="#5a929f" d="M824 83h46v18h-46zM576 78h26v7h-26z"/>
+    </g>
+  </g>
+  <!-- 점검표 -->
+  <ellipse cx="939" cy="289" rx="212" ry="15" fill="#071e34" opacity=".54"/>
+  <g transform="translate(833 30) rotate(9)">
+    <rect y="6" width="190" height="245" rx="13" fill="#071c30"/>
+    <rect width="190" height="245" rx="13" fill="#208989" stroke="#62cabe" stroke-width="3"/>
+    <rect x="12" y="14" width="166" height="216" rx="5" fill="#f3f8f6"/>
+    <path d="M60 9h16a19 19 0 0 1 38 0h16q6 0 6 6v15H54V15q0-6 6-6" fill="#b9d6dd" stroke="#34657a" stroke-width="3"/>
+    <circle cx="95" cy="7" r="5" fill="#245669"/>
+    <rect x="30" y="48" width="101" height="9" rx="3" fill="#15384b"/>
+    <use href="#tick" x="30" y="77"/><use href="#tick" x="30" y="117"/><use href="#tick" x="30" y="157"/>
+    <path d="M67 82h82m-82 40h68m-68 40h82" stroke="#476577" stroke-width="7" stroke-linecap="round"/>
+    <path d="M66 95h58m-58 40h82m-82 40h61" stroke="#aac2c9" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- 안전모 -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M864 235q4-94 105-99 95-1 105 101l37 17-4 11q-65 25-163 16l-92-29v-10Z" fill="#963e16" stroke="#0b2a3c" stroke-width="8"/>
+    <path d="M862 240q0-102 104-107 100-1 108 106l-70 18Z" fill="url(#shell)"/>
+    <path d="M928 140q23-20 50-10 49 13 55 94l-23 5q-15-86-82-89" fill="#db8417"/>
+    <path d="M930 138q15-16 41-13 44 9 56 94l-20 4q-15-80-77-85" fill="#ffdb4e"/>
+    <path d="M940 133q45-5 62 59M884 192q10-23 36-35" fill="none" stroke="#ffed94" stroke-width="6"/>
+    <path d="M875 215l1-10 13 1-1 10Zm19 2 2-10 13 2-2 10Zm19 3 2-10 13 2-2 10Z" fill="#a15a13"/>
+    <path d="M858 227q110 24 218-1l1 16-82 18-136-18Z" fill="#ffda47"/>
+    <path d="M854 237q119 26 223-2l36 18-2 8q-55 25-164 17l-95-30Z" fill="#e78813"/>
+    <path d="M854 236q120 26 223-2l36 18q-58 23-166 16l-95-26Z" fill="#ffcc36"/>
+    <path d="M957 256q76 2 126-12" stroke="#ffec8d" stroke-width="4" fill="none"/>
+  </g>
+  <path d="M60 52h12l-9 22H51Zm20 0h12l-9 22H71Zm20 0h12l-9 22H91Z" fill="#ffcf3d"/>
+  <text x="129" y="72" fill="#deeff2" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="27" font-weight="bold">agent-safety-oss</text>
+  <g font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif" font-size="65" font-weight="800" letter-spacing="-2">
+    <text x="51" y="162" fill="#fff">건설현장 안전문서</text>
+    <text x="51" y="245" fill="#ffda57">작성부터 검토까지</text>
+  </g>
+</svg>
