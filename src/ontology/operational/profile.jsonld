@@ -610,6 +610,146 @@
       "safety:minGraphNodes": 0,
       "safety:operationalRole": "SafetyIssue 또는 Incident 를 해소하는 실행 작업. resolves 의 정확한 from. (v1.2.0 P0-4 신규)"
     },
+    {
+      "@id": "safety:object/construction_subtask",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Construction Subtask", "@language": "en" },
+        { "@value": "세부 작업", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:ConstructionSubtask"
+      },
+      "safety:sourceCategory": "subtasks",
+      "safety:minGraphNodes": 60,
+      "safety:operationalRole": "공종 안의 세부 작업 단위. 위험요인과 KOSHA Guide 를 가리킨다."
+    },
+    {
+      "@id": "safety:object/accident_pattern",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Accident Pattern", "@language": "en" },
+        { "@value": "사고 유형", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:Event"
+      },
+      "safety:sourceCategory": "patterns",
+      "safety:minGraphNodes": 80,
+      "safety:operationalRole": "사고사례에서 뽑은 사고 유형 × 작업 유형 빈도. 위험요인을 가리킨다."
+    },
+    {
+      "@id": "safety:object/archive_facet",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Archive Facet", "@language": "en" },
+        { "@value": "자료 분류 코드", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:Facet"
+      },
+      "safety:sourceCategory": "facets",
+      "safety:minGraphNodes": 80,
+      "safety:operationalRole": "공단 자료실 분류 코드. 그 분류가 다루는 위험요인을 가리킨다."
+    },
+    {
+      "@id": "safety:object/assessment_method",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Assessment Method", "@language": "en" },
+        { "@value": "평가 방법", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:Method"
+      },
+      "safety:sourceCategory": "methods",
+      "safety:minGraphNodes": 8,
+      "safety:operationalRole": "위험성평가 방법. 근거 조문을 가리킨다."
+    },
+    {
+      "@id": "safety:object/act",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Act", "@language": "en" },
+        { "@value": "법령·행정규칙", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:Act"
+      },
+      "safety:sourceCategory": "acts",
+      "safety:minGraphNodes": 100,
+      "safety:operationalRole": "법률·시행령·시행규칙·고시·지침. 제정 근거 조문을 가리킨다."
+    },
+    {
+      "@id": "safety:object/work_type",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Work Type", "@language": "en" },
+        { "@value": "공종", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:WorkType"
+      },
+      "safety:sourceCategory": "work_types",
+      "safety:minGraphNodes": 10,
+      "safety:operationalRole": "공종 분류. 작업계획서 대상 등 근거 별표를 가리킨다."
+    },
+    {
+      "@id": "safety:object/work_condition",
+      "@type": [
+        "safety:ObjectType",
+        "owl:NamedIndividual"
+      ],
+      "rdfs:label": [
+        { "@value": "Work Condition", "@language": "en" },
+        { "@value": "작업 조건", "@language": "ko" }
+      ],
+      "safety:belongsToLayer": {
+        "@id": "safety:layer/semantic"
+      },
+      "safety:mapsToClass": {
+        "@id": "safety:WorkCondition"
+      },
+      "safety:sourceCategory": "conditions",
+      "safety:minGraphNodes": 25,
+      "safety:operationalRole": "날씨·시간·장소·장비 등 작업 조건. 그 조건을 다루는 KOSHA Guide 를 가리킨다."
+    },
 
     {
       "@id": "safety:link/has_hazard",
@@ -619,13 +759,19 @@
       ],
       "safety:implementedByPredicate": "hasHazard",
       "safety:minimumEdgeCount": 300,
-      "safety:fromObjectType": {
-        "@id": "safety:object/work_activity"
-      },
+      "safety:fromObjectType": [
+        { "@id": "safety:object/work_activity" },
+        { "@id": "safety:object/construction_subtask" },
+        { "@id": "safety:object/safety_document" },
+        { "@id": "safety:object/accident_pattern" },
+        { "@id": "safety:object/equipment" },
+        { "@id": "safety:object/archive_facet" }
+      ],
       "safety:toObjectType": {
         "@id": "safety:object/hazard"
       },
-      "safety:implementationStatus": "implemented"
+      "safety:implementationStatus": "implemented",
+      "rdfs:comment": "주어는 작업 활동이 기본이고, 세부 작업·서류·사고 유형·장비·자료 분류 코드도 다루는 위험요인을 같은 관계로 가리킨다 (여럿이면 그 가운데 하나)."
     },
     {
       "@id": "safety:link/mitigated_by",
@@ -635,13 +781,15 @@
       ],
       "safety:implementedByPredicate": "mitigatedBy",
       "safety:minimumEdgeCount": 250,
-      "safety:fromObjectType": {
-        "@id": "safety:object/hazard"
-      },
+      "safety:fromObjectType": [
+        { "@id": "safety:object/hazard" },
+        { "@id": "safety:object/safety_document" }
+      ],
       "safety:toObjectType": {
         "@id": "safety:object/control"
       },
-      "safety:implementationStatus": "implemented"
+      "safety:implementationStatus": "implemented",
+      "rdfs:comment": "서류도 그 서류에 싣는 대책을 같은 관계로 가리킨다."
     },
     {
       "@id": "safety:link/legal_basis",
@@ -651,13 +799,19 @@
       ],
       "safety:implementedByPredicate": "legalBasis",
       "safety:minimumEdgeCount": 100,
-      "safety:fromObjectType": {
-        "@id": "safety:object/safety_document"
-      },
-      "safety:toObjectType": {
-        "@id": "safety:object/legal_article"
-      },
-      "safety:implementationStatus": "implemented"
+      "safety:fromObjectType": [
+        { "@id": "safety:object/safety_document" },
+        { "@id": "safety:object/legal_duty" },
+        { "@id": "safety:object/assessment_method" },
+        { "@id": "safety:object/act" },
+        { "@id": "safety:object/work_type" }
+      ],
+      "safety:toObjectType": [
+        { "@id": "safety:object/legal_article" },
+        { "@id": "safety:object/annex" }
+      ],
+      "safety:implementationStatus": "implemented",
+      "rdfs:comment": "근거는 조문 또는 별표. 서류·적용 조건·평가 방법·행정규칙·공종이 이 관계로 근거를 가리킨다."
     },
     {
       "@id": "safety:link/guided_by",
@@ -667,13 +821,19 @@
       ],
       "safety:implementedByPredicate": "guidedBy",
       "safety:minimumEdgeCount": 500,
-      "safety:fromObjectType": {
-        "@id": "safety:object/work_activity"
-      },
+      "safety:fromObjectType": [
+        { "@id": "safety:object/work_activity" },
+        { "@id": "safety:object/construction_subtask" },
+        { "@id": "safety:object/safety_document" },
+        { "@id": "safety:object/hazard" },
+        { "@id": "safety:object/work_condition" },
+        { "@id": "safety:object/equipment" }
+      ],
       "safety:toObjectType": {
         "@id": "safety:object/safety_document"
       },
-      "safety:implementationStatus": "implemented"
+      "safety:implementationStatus": "implemented",
+      "rdfs:comment": "대상은 문서 노드로 실린 KOSHA Guide. 세부 작업·서류·위험요인·작업 조건·장비도 같은 관계로 가이드를 가리킨다."
     },
     {
       "@id": "safety:link/related_docs",
@@ -699,14 +859,15 @@
       ],
       "safety:implementedByPredicate": "annexReference",
       "safety:minimumEdgeCount": 10,
-      "safety:fromObjectType": {
-        "@id": "safety:object/safety_document"
-      },
+      "safety:fromObjectType": [
+        { "@id": "safety:object/safety_document" },
+        { "@id": "safety:object/work_activity" }
+      ],
       "safety:toObjectType": {
         "@id": "safety:object/annex"
       },
       "safety:implementationStatus": "implemented",
-      "rdfs:comment": "v1.2.0 P0-4: toObjectType safety_document→annex 수정. 실제 값은 annex:... IRI."
+      "rdfs:comment": "v1.2.0 P0-4: toObjectType safety_document→annex 수정. 실제 값은 annex:... IRI. 작업 활동도 작업계획서 항목을 정한 별표를 같은 관계로 가리킨다."
     },
     {
       "@id": "safety:link/evidences",

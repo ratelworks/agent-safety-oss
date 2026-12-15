@@ -3,8 +3,8 @@
  * verify-link-type-semantics.ts — 관계 양끝의 실제 타입을 선언과 전수 대조한다
  *
  * 선언은 두 곳에 있다.
- *   - 운영 프로필(profile.jsonld)의 LinkType — fromObjectType → toObjectType
- *   - 뼈대(skeleton.jsonld)의 ObjectProperty — rdfs:domain → rdfs:range
+ *   - 운영 프로필(profile.jsonld)의 LinkType — fromObjectType → toObjectType (여럿이면 그 가운데 하나)
+ *   - 뼈대(skeleton.jsonld)의 ObjectProperty — rdfs:domain → rdfs:range (owl:unionOf 면 그 가운데 하나)
  *
  * 그래프 노드의 그 관계를 하나도 빼지 않고 읽어, 주어·대상 노드의 타입이 선언에 맞는지 본다.
  *   - 타입은 노드에 적힌 이름이 아니라 문맥 정의(context.jsonld)로 펼친 IRI 로 비교한다
@@ -16,6 +16,7 @@
  *   - 기준선에 있는데 그래프에 더는 없는 조합도 실패 — 기준선을 실제와 같게 둔다.
  *   - 대상 노드가 없는 관계는 실패.
  * 기준선은 "선언을 넓힐지 자료를 고칠지 아직 정하지 않은 조합"의 목록이다. 손으로만 고친다.
+ * 맞는 쓰임으로 확인한 조합은 기준선이 아니라 선언(프로필·뼈대)에 적는다.
  *
  * 끝에 검사기 자체 점검을 돌린다 — 잘못된 타입·없는 대상·낡은 기준선을 넣은 사본이 실제로 걸리는지.
  *
@@ -39,6 +40,8 @@ const SAFETY_PREFIX = "safety:";
 const IMPLEMENTED_STATUS = "implemented";
 const PAIR_ARROW = " → ";
 const UNTYPED = "(타입 없음)";
+/** 선언에 여러 클래스를 적었을 때 화면에 보여 주는 구분 */
+const CLASS_OR = " | ";
 /** 조합마다 보여 주는 예시 수 */
 const EXAMPLES_PER_PAIR = 1;
 /** 새 조합·없는 대상을 화면에 보여 주는 최대 줄 수 */
@@ -53,9 +56,10 @@ export interface LinkDeclaration {
   source: DeclarationSource;
   /** 노드에 적는 관계 이름 (safety: 접두 없이) */
   predicate: string;
-  /** 주어 클래스 — 선언이 없으면 undefined (어떤 주어든 맞는다) */
-  from?: string;
-  to: string;
+  /** 주어 클래스 — 여럿이면 그 가운데 하나. 선언이 없으면 undefined (어떤 주어든 맞는다) */
+  from?: string[];
+  /** 대상 클래스 — 여럿이면 그 가운데 하나 */
+  to: string[];
 }
 
 export interface GraphNode {
@@ -142,6 +146,16 @@ export function loadSuperClasses(skeletonPath = SKELETON_PATH): Map<string, Set<
   return closure;
 }
 
+/** 선언에 적힌 클래스들 — 클래스 하나({"@id"}) 또는 합집합({"owl:unionOf": {"@list": [...]}}) */
+function classRefs(value: unknown): string[] {
+  if (value && typeof value === "object" && !Array.isArray(value) && "owl:unionOf" in (value as RawNode)) {
+    const union = (value as RawNode)["owl:unionOf"];
+    const members = union && typeof union === "object" && !Array.isArray(union) && "@list" in (union as RawNode) ? (union as RawNode)["@list"] : union;
+    return asArray(members as unknown).map(idOf).filter((x): x is string => Boolean(x));
+  }
+  return asArray(value).map(idOf).filter((x): x is string => Boolean(x));
+}
+
 export function loadDeclarations(profilePath = PROFILE_PATH, skeletonPath = SKELETON_PATH): LinkDeclaration[] {
   const declarations: LinkDeclaration[] = [];
   const stripPrefix = (iri: string): string => (iri.startsWith(SAFETY_PREFIX) ? iri.slice(SAFETY_PREFIX.length) : iri);
@@ -157,19 +171,26 @@ export function loadDeclarations(profilePath = PROFILE_PATH, skeletonPath = SKEL
   for (const item of profileItems) {
     if (!asArray(item["@type"]).includes("safety:LinkType")) continue;
     if (item["safety:implementationStatus"] !== IMPLEMENTED_STATUS) continue; // 실행 중 저장되는 관계는 그래프 노드가 없다
-    const from = classOfObjectType.get(idOf(item["safety:fromObjectType"]) ?? "");
-    const to = classOfObjectType.get(idOf(item["safety:toObjectType"]) ?? "");
+    const classesOf = (key: string): string[] =>
+      asArray(item[key]).map((ref) => {
+        const cls = classOfObjectType.get(idOf(ref) ?? "");
+        if (!cls) throw new Error(`운영 프로필의 관계 선언이 모르는 객체 타입을 가리킴: ${idOf(item)} ${key} → ${idOf(ref)}`);
+        return cls;
+      });
+    const from = classesOf("safety:fromObjectType");
+    const to = classesOf("safety:toObjectType");
     const predicate = stripPrefix(String(item["safety:implementedByPredicate"] ?? ""));
-    if (!predicate || !from || !to) throw new Error(`운영 프로필의 관계 선언을 읽을 수 없음: ${idOf(item)}`);
+    if (!predicate || from.length === 0 || to.length === 0) throw new Error(`운영 프로필의 관계 선언을 읽을 수 없음: ${idOf(item)}`);
     declarations.push({ source: "profile", predicate, from, to });
   }
 
   for (const item of asArray<RawNode>(readJson(skeletonPath)["@graph"])) {
     if (!asArray(item["@type"]).some((t) => String(t).endsWith("ObjectProperty"))) continue;
     const id = idOf(item);
-    const to = idOf(item["rdfs:range"]);
-    if (!id || !to) continue;
-    declarations.push({ source: "skeleton", predicate: stripPrefix(id), from: idOf(item["rdfs:domain"]), to });
+    const to = classRefs(item["rdfs:range"]);
+    if (!id || to.length === 0) continue;
+    const from = classRefs(item["rdfs:domain"]);
+    declarations.push({ source: "skeleton", predicate: stripPrefix(id), from: from.length > 0 ? from : undefined, to });
   }
   return declarations;
 }
@@ -211,9 +232,9 @@ function typeLabel(classes: string[]): string {
   return shown.length > 0 ? [...new Set(shown)].sort().join("+") : UNTYPED;
 }
 
-function conforms(classes: string[], declared: string | undefined, superClasses: Map<string, Set<string>>): boolean {
+function conforms(classes: string[], declared: string[] | undefined, superClasses: Map<string, Set<string>>): boolean {
   if (declared === undefined) return true;
-  return classes.some((c) => c === declared || (superClasses.get(c)?.has(declared) ?? false));
+  return classes.some((c) => declared.some((d) => c === d || (superClasses.get(c)?.has(d) ?? false)));
 }
 
 export function checkLinkEnds(
@@ -329,12 +350,23 @@ export function selfCheck(
   });
   if (!stale.stale.some((s) => s.pair === `ControlMeasure${PAIR_ARROW}Hazard`)) failures.push("그래프에 없는 조합이 기준선에 남은 것을 잡지 못함");
 
+  // 7. 여러 클래스를 적은 선언 — 그 가운데 하나면 맞고, 어느 것도 아니면 걸린다
+  const unionDeclaration: LinkDeclaration[] = [{ source: "skeleton", predicate: "hasHazard", from: ["safety:ControlMeasure", "safety:WorkActivity"], to: ["safety:Hazard"] }];
+  const unionNodes = new Map<string, GraphNode>([
+    [hazard.id, hazard],
+    ["self-check:union-member", { id: "self-check:union-member", file: "self-check/union-member", raw: { "@id": "self-check:union-member", "@type": "Control", hasHazard: [hazard.id] } }],
+    ["self-check:union-outsider", { id: "self-check:union-outsider", file: "self-check/union-outsider", raw: { "@id": "self-check:union-outsider", "@type": "Document", hasHazard: [hazard.id] } }],
+  ]);
+  const union = compareWithBaseline(checkLinkEnds(unionNodes, unionDeclaration, terms, superClasses), { profile: {}, skeleton: {} });
+  if (union.unexpected.length !== 1 || union.unexpected[0].stat.pair !== `Document${PAIR_ARROW}Hazard`) failures.push("여러 클래스를 적은 선언에서 그 가운데 하나인 주어는 통과시키고 아닌 주어만 잡아야 함");
+
   return failures;
 }
 
 // ── 실행 ────────────────────────────────────────────────────────────
 function describe(declaration: LinkDeclaration): string {
-  const short = (cls: string | undefined): string => (cls === undefined ? "(선언 없음)" : cls.startsWith(SAFETY_PREFIX) ? cls.slice(SAFETY_PREFIX.length) : cls);
+  const one = (cls: string): string => (cls.startsWith(SAFETY_PREFIX) ? cls.slice(SAFETY_PREFIX.length) : cls);
+  const short = (classes: string[] | undefined): string => (classes === undefined ? "(선언 없음)" : classes.map(one).join(CLASS_OR));
   const where = declaration.source === "profile" ? "프로필" : "뼈대";
   return `[${where}] ${declaration.predicate}: ${short(declaration.from)}${PAIR_ARROW}${short(declaration.to)}`;
 }
@@ -383,7 +415,7 @@ function main(): void {
     console.error(`\n✗ 검사기 자체 점검 실패 ${selfFailures.length}건`);
     for (const line of selfFailures) console.error(`  ${line}`);
   } else {
-    console.log("검사기 자체 점검 6건 통과 (틀린 대상 타입·틀린 주어 타입·없는 대상·같은 IRI 의 타입 이름·문맥에 없는 타입 이름·낡은 기준선)");
+    console.log("검사기 자체 점검 7건 통과 (틀린 대상 타입·틀린 주어 타입·없는 대상·같은 IRI 의 타입 이름·문맥에 없는 타입 이름·낡은 기준선·여러 클래스 선언)");
   }
 
   if (diff.unexpected.length > 0 || diff.missingTargets.length > 0 || diff.stale.length > 0 || selfFailures.length > 0) {
