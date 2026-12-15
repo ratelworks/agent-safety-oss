@@ -19,6 +19,8 @@
  *   3. 채점기가 누락·잘못된 근거·불필요한 대책을 실제로 잡는다 (일부러 틀린 글로 확인)
  *
  * A 는 글 전체에서 찾고(너그럽게), B 는 정해진 구획 안에서만 찾는다(엄격하게).
+ * 조건별 조치는 조 번호만이 아니라 해야 할 행위(중지·사용 등)가 적힌 원문 구절까지 한 줄에서 찾는다.
+ * 권장 대책 표는 줄마다 대책 이름만 있는 표라 칸 값이 정확히 같은지를 본다.
  */
 import "./isolated-storage.js"; // 저장 폴더를 임시 폴더로 — 사용자 문서 폴더에 파일을 남기지 않는다
 import { spawnSync } from "node:child_process";
@@ -82,7 +84,7 @@ const CASES: EffectCase[] = [
     docId: "daily_tbm",
     draft: { workName: "철골작업", workConditions: ["강풍"] },
     required: [
-      { what: "풍속 초당 10미터 이상이면 철골작업 중지", basis: "규칙 제383조 제1호", where: "conditions", text: ["§383 제1호", "풍속이 초당 10미터 이상"] },
+      { what: "풍속 초당 10미터 이상이면 철골작업 중지", basis: "규칙 제383조 제1호", where: "conditions", text: ["§383 제1호", "철골작업을 중지하여야 한다", "풍속이 초당 10미터 이상"] },
       { what: "추락방호망", basis: "규칙 제42조 제2항", where: "controls", cell: "추락방호망" },
       { what: "안전대", basis: "규칙 제42조 제2항 단서", where: "controls", cell: "안전대" },
     ],
@@ -98,8 +100,8 @@ const CASES: EffectCase[] = [
     docId: "daily_tbm",
     draft: { workName: "타워크레인 및 철골작업", workConditions: ["강풍"] },
     required: [
-      { what: "풍속 초당 10미터 이상이면 철골작업 중지", basis: "규칙 제383조 제1호", where: "conditions", text: ["§383 제1호", "풍속이 초당 10미터 이상"] },
-      { what: "순간풍속 초당 10미터 초과 시 타워크레인 설치·수리·점검·해체 중지, 15미터 초과 시 운전 중지", basis: "규칙 제37조 제2항", where: "conditions", text: ["§37 제2항", "순간풍속이 초당 10미터를 초과", "순간풍속이 초당 15미터를 초과"] },
+      { what: "풍속 초당 10미터 이상이면 철골작업 중지", basis: "규칙 제383조 제1호", where: "conditions", text: ["§383 제1호", "철골작업을 중지하여야 한다", "풍속이 초당 10미터 이상"] },
+      { what: "순간풍속 초당 10미터 초과 시 타워크레인 설치·수리·점검·해체 중지, 15미터 초과 시 운전 중지", basis: "규칙 제37조 제2항", where: "conditions", text: ["§37 제2항", "순간풍속이 초당 10미터를 초과하는 경우 타워크레인의 설치ㆍ수리ㆍ점검 또는 해체 작업을 중지", "순간풍속이 초당 15미터를 초과하는 경우에는 타워크레인의 운전작업을 중지"] },
     ],
     wrongBasis: [],
     unnecessary: [],
@@ -138,8 +140,8 @@ const CASES: EffectCase[] = [
     docId: "ad_hoc_risk_assessment",
     draft: { workName: "이동식 크레인으로 PC 부재 설치" },
     required: [
-      { what: "해지장치 사용", basis: "규칙 제149조", where: "conditions", text: ["§149", "해지장치를 사용"] },
-      { what: "지브 경사각 범위", basis: "규칙 제150조", where: "conditions", text: ["§150", "지브의 경사각"] },
+      { what: "해지장치 사용", basis: "규칙 제149조", where: "conditions", text: ["§149", "이동식 크레인을 사용하여 하물을 운반하는 경우에는 해지장치를 사용하여야 한다"] },
+      { what: "지브 경사각 범위", basis: "규칙 제150조", where: "conditions", text: ["§150", "지브의 경사각", "범위에서 사용하도록 하여야 한다"] },
     ],
     wrongBasis: [
       // 제146조는 크레인(제132조제1항제1호)의 조치다 — 이동식 크레인(같은 항 제2호)의 근거가 아니다
