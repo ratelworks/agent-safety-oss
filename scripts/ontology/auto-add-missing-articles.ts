@@ -5,19 +5,17 @@
  * 법제처 XML 에서 모든 조문 IRI 추출 → 그래프 누락 자동 추가 (stub).
  * 이후 sync-law-from-moleg 로 본문 채움.
  *
- * 적용 법령:
- *   - 산업안전보건법 (MST 276853)
- *   - 산업안전보건법 시행령 (MST 284771)
- *   - 산업안전보건법 시행규칙 (MST 271485)
- *   - 산업안전보건기준에 관한 규칙 (MST 273603)
- *   - 중대재해처벌등에관한법률 (MST 228817)
- *   - 중대재해처벌등에관한법률시행령 (MST 277417)
+ * 적용 법령: 산업안전보건법·시행령·시행규칙, 산업안전보건기준에 관한 규칙, 중대재해처벌법·시행령.
+ * 판(MST)과 시행일은 조문 대조 스크립트의 현행 판 표(EDITIONS)를 쓴다. 그 표에 없는 중대재해처벌법·시행령만 아래 표의 판과 시행일을 쓴다.
+ * 본문은 시행일 기준(target=eflaw)으로 받는다. target=law&MST 는 그 판을 공포한 때의 본문이라,
+ * 나중에 공포되고 먼저 시행된 개정이 빠진다.
  *
  * 위험성평가 고시는 행정규칙이라 admRulSc 별도 엔드포인트 사용.
  */
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EDITIONS } from "../sync/reconcile-article-editions.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -33,8 +31,8 @@ const LAWS = [
   { actKey: "산안법시행령",   mst: "284771", lawId: "003786", actNode: "act:산업안전보건법시행령",          name: "산업안전보건법 시행령",       type: "Decree" },
   { actKey: "산안법시행규칙", mst: "271485", lawId: "003787", actNode: "act:산업안전보건법시행규칙",        name: "산업안전보건법 시행규칙",     type: "Rule" },
   { actKey: "기준규칙",       mst: "273603", lawId: "007363", actNode: "act:산업안전보건기준에관한규칙",   name: "산업안전보건기준에 관한 규칙", type: "Rule" },
-  { actKey: "중처법",         mst: "228817", lawId: "013993", actNode: "act:중대재해처벌등에관한법률",      name: "중대재해 처벌 등에 관한 법률", type: "Act" },
-  { actKey: "중처법시행령",   mst: "277417", lawId: "014159", actNode: "act:중대재해처벌등에관한법률시행령", name: "중대재해 처벌 등에 관한 법률 시행령", type: "Decree" },
+  { actKey: "중처법",         mst: "228817", efYd: "20220127", lawId: "013993", actNode: "act:중대재해처벌등에관한법률",      name: "중대재해 처벌 등에 관한 법률", type: "Act" },
+  { actKey: "중처법시행령",   mst: "277417", efYd: "20251001", lawId: "014159", actNode: "act:중대재해처벌등에관한법률시행령", name: "중대재해 처벌 등에 관한 법률 시행령", type: "Decree" },
 ];
 
 (async () => {
@@ -49,7 +47,15 @@ const LAWS = [
 
   let totalAdded = 0;
   for (const law of LAWS) {
-    const url = `https://www.law.go.kr/DRF/lawService.do?OC=${OC}&target=law&MST=${law.mst}&type=XML`;
+    // 현행 판 표에 있는 법령은 그 판을, 없는 법령(중대재해처벌법)은 위 표에 적은 판과 시행일을 쓴다
+    const edition = EDITIONS.find((e) => e.canonical === law.actKey);
+    const mst = edition?.mst ?? law.mst;
+    const efYd = edition?.efYd ?? ("efYd" in law ? law.efYd : undefined);
+    if (!efYd) {
+      console.warn(`  [skip] ${law.name} — 시행일을 알 수 없음`);
+      continue;
+    }
+    const url = `https://www.law.go.kr/DRF/lawService.do?OC=${OC}&target=eflaw&MST=${mst}&efYd=${efYd}&type=XML`;
     const xml = await fetch(url).then(r => r.text());
     const blocks = [...xml.matchAll(/<조문단위[^>]*>([\s\S]*?)<\/조문단위>/g)];
 
