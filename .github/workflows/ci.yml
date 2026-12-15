@@ -68,6 +68,9 @@ jobs:
       - name: SHACL shapes — declarative 룰 검증 (회귀 차단)
         run: npm run validate-shapes:strict
 
+      - name: SHACL 검증이 문서를 실제로 검사하는지 (대상 0개·사라진 타입 차단)
+        run: npm run verify:shape-validation
+
       - name: Ontology audit — 그래프 건강성 (dangling / 19종 추론 / DAG / 매트릭스 밀도)
         run: |
           # 임계값:
