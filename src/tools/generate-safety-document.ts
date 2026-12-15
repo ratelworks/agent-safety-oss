@@ -33,7 +33,9 @@ import {
 } from "../lib/graph-nodes-loader.js";
 import { renderIri } from "../lib/iri-renderer.js";
 import { extractArticleBody, extractAnnexBody } from "../lib/law-body-extractor.js";
-import { validateDocumentInput, type ValidationReport } from "../lib/input-validator.js";
+import { buildReport, validateDocumentInput, type ValidationIssue, type ValidationReport } from "../lib/input-validator.js";
+import { blankApprovalRoles, resolveApprovalChain, responsibleNameFromSigns, ROLE_GROUPS } from "../lib/approval-chain.js";
+import { applyTbmStructure } from "../lib/tbm-record.js";
 import { COMMON_RESPONSE_META } from "../config/constants.js";
 // Issue #5 lateral (2026-05-22) — KST 기준 작성일 fallback
 import { kstToday } from "../lib/datetime-kst.js";
@@ -511,9 +513,9 @@ function normalizeDraftAliases(input: Input): void {
   const formatSign = (a: any): string | undefined =>
     a?.name ? `${a.name}${a.title || a.role ? ` (${a.title ?? a.role}, 서명)` : " (서명)"}` : undefined;
 
-  const compiler = findApprover("작성자", "보고자", "안전관리자", "보건관리자");
-  const supervisor = findApprover("관리감독자", "감독자");
-  const principal = findApprover("사업주", "대표", "현장소장", "안전보건관리책임자");
+  const compiler = findApprover(...ROLE_GROUPS.compiler);
+  const supervisor = findApprover(...ROLE_GROUPS.supervisor);
+  const principal = findApprover(...ROLE_GROUPS.principal);
 
   setIfEmpty(draft, "compiler_sign", formatSign(compiler));
   setIfEmpty(draft, "reporterSign", formatSign(compiler));
@@ -565,7 +567,7 @@ function renderApprovalChain(chain: any): string {
     .filter((a: any) => a && typeof a === "object")
     .map(
       (a: any) =>
-        `| ${a.role ?? ""} | ${a.name ?? ""} | ${a.signed ? "✓" : "(미서명)"} | ${a.date ?? "(미기재)"} |`,
+        `| ${formatMarkdownCell(a.role ?? "")} | ${isEmptyValue(a.name) ? "(미작성)" : formatMarkdownCell(a.name)} | ${a.signed ? "✓" : "(미서명)"} | ${isEmptyValue(a.date) ? "(미기재)" : formatMarkdownCell(a.date)} |`,
     )
     .join("\n");
 }
@@ -595,7 +597,7 @@ function documentMetaRows(doc: DocumentNode, draft: Record<string, any>): Docume
   const metadata = (draft.metadata ?? {}) as Record<string, any>;
   const siteName = draft.siteName ?? draft.projectName ?? metadata.siteName ?? metadata.projectName;
   const planDate = draft.compileDate ?? draft.planDate ?? metadata.planDate ?? metadata.assessmentDate ?? kstToday();
-  const supervisor = draft.supervisor ?? draft.compiler ?? draft.principal_sign ?? metadata.supervisor;
+  const supervisor = draft.supervisor ?? draft.compiler ?? responsibleNameFromSigns(draft) ?? metadata.supervisor;
   const metaCat = (doc._meta as { documentCategory?: string } | undefined)?.documentCategory;
   // decision 006: 라벨(행정/작업) 판정을 위험 폴백 분류기 allowGuideFallback 과 일원화한다
   const isAdmin = !allowGuideFallback(metaCat, doc.docId);
@@ -664,6 +666,8 @@ async function renderGeneric(
   // 서류에 이어진 작업 조건의 조치 — 작업명이 없어도 싣는다
   documentConditions: WorkConditionMeasures[] = [],
   pendingGuides: KoshaGuideInfo[] = [],
+  // 행 표가 대신 싣는 글 칸 — 본문 표에서 뺀다
+  hiddenFields: ReadonlySet<string> = new Set(),
 ): Promise<string> {
   const d = (input.draft ?? {}) as Record<string, any>;
   const sections = doc.sections && doc.sections.length > 0 ? doc.sections : buildSectionsFromRequiredFields(doc);
@@ -704,9 +708,8 @@ async function renderGeneric(
   if (d.approvalChain && d.approvalChain.length > 0) {
     lines.push(renderApprovalChain(d.approvalChain));
   } else {
-    lines.push(`| 사업주 | (미작성) | (미서명) | (미기재) |`);
-    lines.push(`| 관리감독자 | (미작성) | (미서명) | (미기재) |`);
-    lines.push(`| 근로자대표 | (미작성) | (미서명) | (미기재) |`);
+    // 빈 결재표의 역할·순서는 문서가 정한 결재선 — 없는 문서만 기본 세 역할
+    for (const role of blankApprovalRoles(doc)) lines.push(`| ${formatMarkdownCell(role)} | (미작성) | (미서명) | (미기재) |`);
   }
   lines.push("");
 
@@ -730,15 +733,17 @@ async function renderGeneric(
     lines.push(heading);
     lines.push("");
 
-    const fieldsWithGuide = (sec.fields ?? []).filter((f) => {
+    // 행 표가 대신 싣는 글 칸은 뺀다(같은 내용을 두 번 싣지 않는다)
+    const shownFields = (sec.fields ?? []).filter((f) => !hiddenFields.has(f.key));
+    const fieldsWithGuide = shownFields.filter((f) => {
       const v = getFieldValue(input, f.key, f.label);
       return (!v || v === "") && f.inputGuide;
     });
 
-    if (sec.fields.length > 0) {
+    if (shownFields.length > 0) {
       lines.push(`| 항목 | 내용 |`);
       lines.push(`|---|---|`);
-      for (const f of sec.fields) {
+      for (const f of shownFields) {
         // 값 셀을 formatMarkdownCell 로 일원화 — 파이프·줄바꿈 이스케이프 (표 무결).
         // 미작성 placeholder 는 이스케이프 불필요하나 라벨/값 모두 일관 처리.
         const v = getFieldValue(input, f.key, f.label);
@@ -748,7 +753,7 @@ async function renderGeneric(
             : (f.placeholder ?? (f.required ? "(미작성 — 필수)" : "(미작성)"));
         lines.push(`| ${formatMarkdownCell(f.label)} | ${cell} |`);
       }
-      for (const f of sec.fields) {
+      for (const f of shownFields) {
         const rawValue = getRawFieldValue(input, f.key, f.label);
         lines.push(...renderFieldDetailTable({ key: f.key, label: f.label }, rawValue));
       }
@@ -938,6 +943,8 @@ interface DocumentRenderContext {
   missingRequiredCount: number;
   /** 필수 항목 미작성 외의 자동 검사 오류 수 (날짜·결재선·화학물질 코드 등) */
   otherErrorCount: number;
+  /** 행 표가 대신 싣는 글 칸 — 본문 표에서 뺀다 (TBM 의 위험요인·위험성 수준·개선대책) */
+  hiddenFields: ReadonlySet<string>;
   /** 초안의 작업명에 맞는 공종의 단계별 재해유형·근거 표 (없으면 구획을 넣지 않는다) */
   workStepTable?: WorkStepTable;
   /** hazards 를 작업 단계 자료로 채웠는가 (아니면 서류 종류에 연결된 위험) */
@@ -1191,6 +1198,7 @@ async function renderMarkdownOutput(context: DocumentRenderContext): Promise<str
     context.hazardsUndecided,
     context.documentConditions,
     context.pendingGuides,
+    context.hiddenFields,
   );
   return (
     renderUsabilityHeader(context.missingRequiredCount, context.otherErrorCount) +
@@ -1233,6 +1241,7 @@ function renderDoclangOutput(context: DocumentRenderContext, canonical = false):
     metaRows: documentMetaRows(context.doc, draft),
     legalEditionsNote: legalEditionsNote(context.doc.legalBasis),
     canonical,
+    hiddenFields: [...context.hiddenFields],
   };
   return serializeSafetyDocumentToDoclang(serializerInput);
 }
@@ -1327,6 +1336,15 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     }
   }
 
+  // TBM — 위험요인·위험성 수준·개선대책·이행 결과를 행으로 묶고 참석자 성명 목록을 표로 (다른 문서는 그대로)
+  const fieldLabel = (key: string): string => (doc.sections ?? []).flatMap((sec) => sec.fields ?? []).find((field) => field.key === key)?.label ?? key;
+  const tbm = applyTbmStructure(doc.docId, (input.draft ?? {}) as Record<string, unknown>, fieldLabel);
+
+  // 결재선 — 역할·순서는 문서가 정한 결재선, 이름은 초안의 결재선 목록 → 서명 칸 순으로 찾는다.
+  // 이름만으로 서명된 것으로 치지 않는다. 두 곳의 이름이 다르면 검토 결과에 확인 필요로 알린다.
+  const approval = resolveApprovalChain(doc as Parameters<typeof resolveApprovalChain>[0], (input.draft ?? {}) as Record<string, unknown>);
+  if (!approval.malformed && approval.named) (input.draft as Record<string, unknown>).approvalChain = approval.rows;
+
   // 그래프 추론
   // decision 006 — 문서 성격 판정: 행정성 문서는 위험 폴백 차단(화이트리스트만).
   // 주의: 위험 폴백 결정은 *원본 documentCategory 메타* + docId 패턴만 사용한다.
@@ -1363,7 +1381,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   }));
 
   // v0.14 — 사용자 입력 사실성 검증 (구조화 데이터로만 노출, 결재본에는 미포함)
-  const validation = validateDocumentInput(
+  const inputValidation = validateDocumentInput(
     input.docId,
     input.draft as Parameters<typeof validateDocumentInput>[1],
     {
@@ -1371,6 +1389,17 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
       sections: doc.sections as Array<{ title?: string; fields?: Array<{ key: string; label?: string; required?: boolean }> }> | undefined,
     },
   );
+  // 확인이 필요한 것(결재선 이름 불일치 등)은 경고의 맨 앞에 — 응답에 싣는 항목 수가 제한돼도 빠지지 않게
+  const confirmNotices: ValidationIssue[] = [
+    ...approval.notices.map((notice): ValidationIssue => ({ field: `approvalChain.${notice.role}`, severity: "warning", message: notice.message })),
+    ...tbm.notices.map((notice): ValidationIssue => ({ field: notice.field, severity: "warning", message: notice.message })),
+  ];
+  const validation: ValidationReport = buildReport([
+    ...inputValidation.errors,
+    ...confirmNotices,
+    ...inputValidation.warnings,
+    ...inputValidation.info,
+  ]);
   // v0.15: 결재본 본문은 깨끗이 — 보존 한 줄만 푸터로
   // 필수 항목 미작성 검증 (validation.errors 中 sections. prefix)
   const missingRequiredCount = validation.errors.filter(
@@ -1406,6 +1435,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     otherErrorCount,
     workStepTable,
     documentConditions,
+    hiddenFields: new Set(tbm.hiddenFields),
   };
   const markdownBody = await DOCUMENT_RENDERERS.md(renderContext);
   let hwpxFile: HwpxExportResult | undefined;

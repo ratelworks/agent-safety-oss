@@ -289,6 +289,18 @@ function paragraphXml(para: number, char: number, boldChar: number, runs: Run[],
   return `<hp:p paraPrIDRef="${para}" styleIDRef="0">${runsXml(runs, char, boldChar, leading)}</hp:p>`;
 }
 
+/** 표의 한 칸 — 칸 안의 줄바꿈마다 문단을 나눈다(빈 줄은 빈 문단) */
+function cellParagraphsXml(para: number, char: number, boldChar: number, runs: Run[]): string {
+  const lines: Run[][] = [[]];
+  for (const run of runs) {
+    run.text.split("\n").forEach((part, index) => {
+      if (index > 0) lines.push([]);
+      if (part !== "") lines[lines.length - 1].push({ ...run, text: part });
+    });
+  }
+  return lines.map((line) => paragraphXml(para, char, boldChar, line)).join("");
+}
+
 function runsLength(runs: Run[]): number {
   return runs.reduce((sum, run) => sum + [...run.text].length, 0);
 }
@@ -318,8 +330,8 @@ function tableXml(block: Extract<Block, { kind: "table" }>, tableId: number): st
       const cells = Array.from({ length: columns }, (_, col) => {
         const runs = row[col] ?? [];
         const inner = header
-          ? paragraphXml(PARA.cellCenter, CHAR.bold, CHAR.bold, runs)
-          : paragraphXml(PARA.cell, CHAR.body, CHAR.bold, runs);
+          ? cellParagraphsXml(PARA.cellCenter, CHAR.bold, CHAR.bold, runs)
+          : cellParagraphsXml(PARA.cell, CHAR.body, CHAR.bold, runs);
         return (
           `<hp:tc name="" header="${header ? 1 : 0}" hasMargin="0" protect="0" editable="1" dirty="0" borderFillIDRef="${BORDER_SOLID}">` +
           `<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${inner}</hp:subList>` +
@@ -384,7 +396,8 @@ function blocksFromDoc(docBlocks: DocBlock[]): Block[] {
       const prev = blocks[blocks.length - 1];
       const prevText = prev?.kind === "paragraph" ? prev.runs.map((r) => r.text).join("") : "";
       if (block.caption && !block.pair && prevText !== block.caption) blocks.push(heading(3, block.caption));
-      blocks.push({ kind: "table", rows: block.rows.map((row) => row.map((cell) => plainRuns(cell.replace(/\n/g, " ")))), hasHeader: true });
+      // 칸 안의 줄바꿈은 그대로 둔다 — 칸 안에서 문단으로 나뉜다
+      blocks.push({ kind: "table", rows: block.rows.map((row) => row.map((cell) => plainRuns(cell))), hasHeader: true });
     }
   }
   return blocks;

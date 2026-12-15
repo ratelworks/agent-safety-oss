@@ -163,6 +163,8 @@ jobs:
           npm run mcp:test:doclang
           npm run mcp:test:dclx
           npm run mcp:test:official-forms
+          # 작업 전 안전점검회의(TBM) 서류 — 같은 초안의 한글 파일과 정본을 다시 읽어 표의 값·행 순서·결재표를 대조
+          npm run mcp:test:tbm
 
       - name: Smoke — analyze_construction_work_risks
         run: |

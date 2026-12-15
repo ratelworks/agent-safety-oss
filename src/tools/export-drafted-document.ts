@@ -4,13 +4,27 @@
  * generate_safety_document 또는 사용자가 작성한 draft 를 표현 포맷(html/markdown)으로
  * 결정론적 변환. 의존성 0 — Node 표준 라이브러리만 사용. HWPX(한글)는 파일로 저장한다. PDF 는 HTML 을 브라우저에서 인쇄.
  *
+ * 적은 글은 글자 그대로 싣는다 — Markdown 은 서식 기호를 감싸고, 한글 파일은 Markdown 을 거치지 않고 본문 블록에서 바로 만든다
+ * (별표·밑줄·세로선·줄 첫머리의 # - > 가 서식으로 읽혀 지워지거나 표의 칸이 밀리지 않게).
+ * 객체 목록 값(위험요인별 정리·참석자 등)은 세 형식 모두 표로 싣는다.
+ *
  * docs/LEGAL-DUTY-LIFECYCLE.md §1.2 작성 + §1.4 결재 (서명·결재선 포함 표현).
  */
 import { z } from "zod";
 import type { ToolDefinition, McpToolResult } from "../lib/types.js";
 import { findDoc } from "../lib/master-loader.js";
 import { escapeHtml } from "../lib/html-escape.js";
-import { saveHwpx } from "../lib/hwpx-export.js";
+import { saveHwpxFromBlocks } from "../lib/hwpx-export.js";
+import { cellText, escapeLine, type DocBlock } from "../lib/doclang-reader.js";
+import { approvalText } from "../lib/approval-copy.js";
+import { fieldDetailTable } from "../lib/field-detail.js";
+
+// ── 상수 ────────────────────────────────────────────────────────────
+/** 결재표 머리 줄 */
+const APPROVAL_HEADERS = ["역할", "성명", "직책", "서명", "일자"];
+const SIGNED_TEXT = "✅ 서명";
+const UNSIGNED_TEXT = "(미서명)";
+const APPROVAL_TITLE = "결재선";
 
 const inputSchema = z.object({
   docId: z.string().describe("법정문서 docId (제목·메타 자동 보강용)"),
@@ -29,6 +43,33 @@ function valueToString(v: unknown): string {
   if (typeof v === "object") return JSON.stringify(v, null, 2);
   return String(v);
 }
+
+/** 표의 칸 글 — 비어 있으면 빈 칸 */
+function cellString(v: unknown): string {
+  return v === null || v === undefined ? "" : valueToString(v);
+}
+
+/** 결재표의 줄(머리 줄 제외) — 결재선이 목록이 아니거나 싣지 않기로 했으면 null */
+function approvalRows(args: Input): string[][] | null {
+  if (!args.includeApprovalChain || !Array.isArray(args.draft.approvalChain)) return null;
+  return (args.draft.approvalChain as unknown[]).map((item) => {
+    const row = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+    return [cellString(row.role), cellString(row.name), cellString(row.title), row.signed ? SIGNED_TEXT : UNSIGNED_TEXT, cellString(row.date)];
+  });
+}
+
+/** 본문에 싣는 칸 — 결재선과 밑줄로 시작하는 내부 값은 뺀다 */
+function bodyFields(args: Input): Array<{ key: string; value: unknown; table: { headers: string[]; rows: string[][] } | null }> {
+  return Object.entries(args.draft)
+    .filter(([key]) => key !== "approvalChain" && !key.startsWith("_"))
+    .map(([key, value]) => {
+      const detail = fieldDetailTable(key, value);
+      return { key, value, table: detail ? { headers: detail.headers, rows: detail.rows.map((row) => row.map(cellString)) } : null };
+    });
+}
+
+const markdownRow = (cells: string[]): string => `| ${cells.map(cellText).join(" | ")} |`;
+const markdownTable = (headers: string[], rows: string[][]): string[] => [markdownRow(headers), `|${headers.map(() => "------").join("|")}|`, ...rows.map(markdownRow)];
 
 function renderMarkdown(args: Input): string {
   const doc = findDoc(args.docId);
@@ -50,28 +91,54 @@ function renderMarkdown(args: Input): string {
   lines.push("");
 
   // 본문 (approvalChain 제외하고 출력)
-  for (const [key, value] of Object.entries(args.draft)) {
-    if (key === "approvalChain") continue;
-    if (key.startsWith("_")) continue;
-    lines.push(`## ${key}`);
+  for (const field of bodyFields(args)) {
+    lines.push(`## ${field.key}`);
     lines.push("");
-    lines.push(valueToString(value));
+    if (field.table) lines.push(...markdownTable(field.table.headers, field.table.rows));
+    else lines.push(valueToString(field.value).split("\n").map(escapeLine).join("\n"));
     lines.push("");
   }
 
   // 결재선
-  if (args.includeApprovalChain && Array.isArray(args.draft.approvalChain)) {
+  const approval = approvalRows(args);
+  if (approval) {
     lines.push("---");
     lines.push("");
-    lines.push("## 결재선");
+    lines.push(`## ${APPROVAL_TITLE}`);
     lines.push("");
-    lines.push("| 역할 | 성명 | 직책 | 서명 | 일자 |");
-    lines.push("|------|------|------|------|------|");
-    for (const row of args.draft.approvalChain as any[]) {
-      lines.push(`| ${row.role ?? ""} | ${row.name ?? ""} | ${row.title ?? ""} | ${row.signed ? "✅ 서명" : "(미서명)"} | ${row.date ?? ""} |`);
-    }
+    lines.push(...markdownTable(APPROVAL_HEADERS, approval));
   }
   return lines.join("\n");
+}
+
+/** 한글 파일에 싣는 본문 블록 — 글은 적힌 글자 그대로, 법령 기호만 결재용 표기로 바꾼다 */
+function renderBlocks(args: Input): DocBlock[] {
+  const doc = findDoc(args.docId);
+  const text = (value: string): DocBlock => ({ kind: "text", text: approvalText(value) });
+  const table = (caption: string, headers: string[], rows: string[][]): DocBlock => ({
+    kind: "table",
+    caption,
+    pair: false,
+    rows: [headers, ...rows].map((row) => row.map(approvalText)),
+  });
+  const blocks: DocBlock[] = [{ kind: "heading", level: 1, text: approvalText(doc?.title ?? args.docId) }];
+  blocks.push(text(`docId: ${args.docId}`));
+  if (doc) {
+    blocks.push(text(`법령근거: ${doc.legalRef.join(", ")}`));
+    if (doc.submitTo) blocks.push(text(`제출처: ${doc.submitTo}`));
+    if (doc.retention) blocks.push(text(`보관: ${doc.retention}`));
+  }
+  for (const field of bodyFields(args)) {
+    blocks.push({ kind: "heading", level: 2, text: field.key });
+    if (field.table) blocks.push(table("", field.table.headers, field.table.rows));
+    else for (const line of valueToString(field.value).split("\n")) if (line.trim() !== "") blocks.push(text(line));
+  }
+  const approval = approvalRows(args);
+  if (approval) {
+    blocks.push({ kind: "heading", level: 2, text: APPROVAL_TITLE });
+    blocks.push(table("", APPROVAL_HEADERS, approval));
+  }
+  return blocks;
 }
 
 function renderHtml(args: Input): string {
@@ -90,6 +157,7 @@ function renderHtml(args: Input): string {
   table { border-collapse: collapse; width: 100%; }
   th, td { border: 1px solid #ccc; padding: .5rem .8rem; text-align: left; }
   th { background: #f0f0f0; }
+  td { white-space: pre-wrap; }
   .signed { color: #0a0; font-weight: 600; }
   .unsigned { color: #888; font-style: italic; }
   .footer { margin-top: 3rem; font-size: .8rem; color: #999; text-align: center; border-top: 1px solid #eee; padding-top: 1rem; }
@@ -106,12 +174,13 @@ function renderHtml(args: Input): string {
   }
 
   const fields: string[] = [];
-  for (const [key, value] of Object.entries(args.draft)) {
-    if (key === "approvalChain") continue;
-    if (key.startsWith("_")) continue;
-    fields.push(
-      `<div class="field"><div class="field-key">${escapeHtml(key)}</div><div class="field-value">${escapeHtml(valueToString(value))}</div></div>`,
-    );
+  for (const field of bodyFields(args)) {
+    const body = field.table
+      ? `<table><thead><tr>${field.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${field.table.rows
+          .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`)
+          .join("")}</tbody></table>`
+      : `<div class="field-value">${escapeHtml(valueToString(field.value))}</div>`;
+    fields.push(`<div class="field"><div class="field-key">${escapeHtml(field.key)}</div>${body}</div>`);
   }
 
   let approvalHtml = "";
@@ -153,7 +222,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   const args = inputSchema.parse(rawInput);
   const title = findDoc(args.docId)?.title ?? args.docId;
   if (args.format === "hwpx") {
-    const file = await saveHwpx(args.docId, renderMarkdown(args), title);
+    const file = await saveHwpxFromBlocks(args.docId, renderBlocks(args), title);
     return {
       content: [{ type: "text", text: `HWPX(한글) 파일을 저장했습니다.\n\n- 파일: ${file.path}\n- 크기: ${file.bytes} bytes\n\n한글에서 열어 내용과 서식을 확인한 뒤 사용하세요.` }],
       structuredContent: { docId: args.docId, format: args.format, title, hwpxPath: file.path, hwpxBytes: file.bytes },

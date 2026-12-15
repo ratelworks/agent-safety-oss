@@ -13,6 +13,10 @@
  *   5. 클라이언트가 vanilla JS A2UI 렌더러로 폼 표시 + draft 자동 저장
  *   6. 사용자 입력 → 본문 생성 (generate_safety_document) → 영구 보관 (archive)
  *   7. MD 다운로드 (.md 파일) — PDF 는 사용자가 별도 도구 (Pandoc / 한컴 등) 로
+ *   8. 문서 양식은 한글(.hwpx)과 DocLang 꾸러미(.dclx)로도 내려받는다 — 둘 다 같은 정본에서 나온다
+ *
+ * 전용 작성 화면이 있는 문서(TBM 회의록 — viewer-tbm.ts)는 목록에서 고르면 그 화면으로 간다.
+ * 주소에 ?doc=문서 를 붙여 열면 이 공통 입력 폼으로 연다.
  *
  * 실행:
  *   npx -y agent-safety-oss viewer   # npm 설치 없이 바로 (자동 브라우저 열림)
@@ -27,8 +31,11 @@ import { readFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { packDclx } from "./lib/dclx.js";
 import { buildDocumentHwpx, buildHwpx } from "./lib/hwpx-export.js";
 import { HWPX_MIME_TYPE } from "./lib/hwpx-writer.js";
+import { TBM_DOC_ID } from "./lib/tbm-record.js";
+import { handleTbmRequest, TBM_PAGE_PATH } from "./viewer-tbm.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // 컴파일본(build/viewer.js)·소스 dev(src/viewer.ts) 양쪽에서 동작하도록
@@ -73,6 +80,10 @@ const HOST = "127.0.0.1";
 const MAX_BODY_BYTES = 1024 * 1024;
 /** 문서 종류 이름 — 서버가 받는 docId 의 꼴 (영소문자로 시작, 영소문자·숫자·밑줄) */
 const SAFE_DOC_ID = /^[a-z][a-z0-9_]*$/;
+/** 전용 작성 화면이 있는 문서와 그 화면의 경로 */
+const DEDICATED_SCREENS: Record<string, string> = { [TBM_DOC_ID]: TBM_PAGE_PATH };
+/** 정본(DocLang 문서)의 시작 표지 */
+const DOCLANG_MARK = "<doclang";
 const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
 
 class BodyTooLargeError extends Error {}
@@ -531,7 +542,7 @@ const HTML = `<!doctype html>
   </button>
   <div class="agent-input-group">
     <label class="agent-label" for="doc-select">법정문서 폼 (94종):</label>
-    <select id="doc-select" class="agent-select" onchange="if (this.value) loadForm('doc:' + this.value)">
+    <select id="doc-select" class="agent-select" onchange="if (this.value) openDoc(this.value)">
       <option value="">— 선택 —</option>
     </select>
     <input type="search" id="doc-search" class="agent-input" placeholder="docId·title 검색" oninput="filterDocs(this.value)">
@@ -1165,6 +1176,7 @@ function buildPreviewActions() {
       '<button type="button" class="Button secondary preview-action" onclick="onRefreshPreview()" title="우측 양식 다시 그리기"><span class="material-symbols-outlined">refresh</span>갱신</button>' +
       '<button type="button" class="Button secondary preview-action" onclick="onSaveMarkdown()" title="현재 양식을 .md 로 다운로드"><span class="material-symbols-outlined">download</span>MD 저장</button>' +
       '<button type="button" class="Button secondary preview-action" onclick="onSaveHwpx()" title="현재 양식을 한글(.hwpx) 파일로 다운로드"><span class="material-symbols-outlined">description</span>한글 저장</button>' +
+      '<button type="button" class="Button secondary preview-action" onclick="onSaveDclx()" title="현재 양식의 정본을 DocLang 꾸러미(.dclx) 파일로 다운로드"><span class="material-symbols-outlined">inventory_2</span>DocLang 저장</button>' +
       '<button type="button" class="Button secondary preview-action" onclick="window.print()" title="브라우저 인쇄로 PDF 저장"><span class="material-symbols-outlined">print</span>인쇄/PDF</button>' +
       '<button type="button" class="Button secondary preview-action" onclick="onResetForm()" title="좌측 입력 초기화"><span class="material-symbols-outlined">restart_alt</span>초기화</button>' +
     '</div>'
@@ -1224,6 +1236,37 @@ async function onSaveHwpx() {
     setStatus(level, '한글 파일 다운로드 — ' + filename + notice);
   } catch (e) {
     setStatus('err', '한글 파일을 만들지 못했습니다');
+  }
+}
+
+// DocLang 꾸러미(.dclx)로 다운로드 — 폼 입력값으로 서버가 정본을 만들어 꾸러미로 묶는다(생성 도구가 저장하는 정본 파일과 같다)
+async function onSaveDclx() {
+  const isDoc = Boolean(currentTarget && currentTarget.startsWith('doc:'));
+  if (!isDoc) { setStatus('err', 'DocLang 저장은 문서 양식에서 할 수 있습니다'); return; }
+  const docId = currentTarget.replace('doc:', '');
+  const filename = docId + '-' + new Date().toISOString().slice(0, 10) + '.dclx';
+  try {
+    const r = await fetch('/api/export-dclx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ docId, draft: collectFormValues() }),
+    });
+    const data = await r.json();
+    if (!r.ok || !data.ok) { setStatus('err', 'DocLang 파일을 만들지 못했습니다'); return; }
+    const bin = atob(data.dclxBase64 || '');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setStatus('ok', 'DocLang 파일 다운로드 — ' + filename);
+  } catch (e) {
+    setStatus('err', 'DocLang 파일을 만들지 못했습니다');
   }
 }
 
@@ -2002,9 +2045,23 @@ function filterDocs(q) {
   renderDocSelect(filtered);
 }
 
-// 초기 로드
-loadDocList();
-loadForm('profile');
+// 전용 작성 화면이 있는 문서는 고르면 그 화면으로 간다
+const DEDICATED_SCREENS = ${JSON.stringify(DEDICATED_SCREENS)};
+function openDoc(docId) {
+  if (DEDICATED_SCREENS[docId]) { window.location.href = DEDICATED_SCREENS[docId]; return; }
+  loadForm('doc:' + docId);
+}
+
+// 초기 로드 — 주소에 ?doc=문서 가 있으면 그 문서를 이 공통 입력 폼으로 연다(전용 화면이 있는 문서도)
+const startDoc = new URLSearchParams(window.location.search).get('doc');
+loadDocList().then(() => {
+  if (!startDoc) return;
+  const sel = document.getElementById('doc-select');
+  sel.value = startDoc;
+  if (sel.value === startDoc) loadForm('doc:' + startDoc);
+  else loadForm('profile');
+});
+if (!startDoc) loadForm('profile');
 </script>
 </body>
 </html>`;
@@ -2056,6 +2113,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   if (url.pathname === "/" || url.pathname === "/index.html") {
     return send(res, 200, "text/html", HTML);
   }
+
+  // TBM 회의록 전용 작성 화면과 그 화면의 요청
+  if (await handleTbmRequest(req, res, url, { send, readBody, callMcp })) return;
 
   if (url.pathname === "/api/list-docs" && req.method === "GET") {
     const docs = loadMaster()
@@ -2244,6 +2304,30 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     const text = callMcpText(request.tool, request.input);
     if (text === null) return send(res, 500, "application/json", JSON.stringify({ ok: false, reason: "도구를 실행하지 못했습니다" }));
     return send(res, 200, "application/json", JSON.stringify({ ok: true, title: request.title, markdown: text }));
+  }
+
+  if (url.pathname === "/api/export-dclx" && req.method === "POST") {
+    // 문서 양식의 정본(DocLang 문서)을 꾸러미(.dclx)로 묶어 돌려준다 — 생성 도구가 저장하는 정본 파일과 같은 내용
+    const body = await readBody(req);
+    let parsed: { docId?: unknown; draft?: unknown };
+    try {
+      parsed = JSON.parse(body) as { docId?: unknown; draft?: unknown };
+    } catch {
+      return send(res, 400, "application/json", JSON.stringify({ ok: false, reason: "요청 형식 오류" }));
+    }
+    if (typeof parsed.docId !== "string" || !SAFE_DOC_ID.test(parsed.docId) || !parsed.draft || typeof parsed.draft !== "object" || Array.isArray(parsed.draft)) {
+      return send(res, 400, "application/json", JSON.stringify({ ok: false, reason: "요청 형식 오류" }));
+    }
+    let draft = parsed.draft as Record<string, unknown>;
+    if (Object.keys(draft).length === 0) {
+      const saved = callMcp("load_form_draft", { docId: parsed.docId });
+      if (saved.ok && saved.data?.found && saved.data?.formValues) draft = saved.data.formValues;
+    }
+    const documentXml = callMcpText("generate_safety_document", { docId: parsed.docId, draft, format: "doclang" });
+    if (documentXml === null || !documentXml.includes(DOCLANG_MARK)) {
+      return send(res, 500, "application/json", JSON.stringify({ ok: false, reason: "정본을 만들지 못했습니다" }));
+    }
+    return send(res, 200, "application/json", JSON.stringify({ ok: true, dclxBase64: packDclx(documentXml).toString("base64") }));
   }
 
   if (url.pathname === "/api/export-hwpx" && req.method === "POST") {

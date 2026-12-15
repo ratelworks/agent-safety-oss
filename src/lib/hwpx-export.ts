@@ -18,7 +18,7 @@ import { toApprovalCopy } from "./approval-copy.js";
 import { docBlocksToHwpx, HWPX_MIME_TYPE, markdownToHwpx } from "./hwpx-writer.js";
 import { DCLX_MIME_TYPE, packDclx } from "./dclx.js";
 import { assertLocalWriteAllowed, currentHost, hostStorageLabel } from "../engine/host-context.js";
-import { doclangToBlocks } from "./doclang-reader.js";
+import { doclangToBlocks, type DocBlock } from "./doclang-reader.js";
 import { officialFormFromDoclang } from "./official-form.js";
 
 // ── 상수 ────────────────────────────────────────────────────────────
@@ -84,6 +84,11 @@ async function saveDocumentBytes(docId: string, extension: string, data: Buffer,
 /** 본문(Markdown)을 HWPX 파일로 저장하고 경로를 돌려준다 */
 export async function saveHwpx(docId: string, markdown: string, title: string): Promise<HwpxExportResult> {
   return saveDocumentBytes(docId, "hwpx", buildHwpx(markdown, title), "HWPX");
+}
+
+/** 본문 블록(적힌 글자 그대로)을 HWPX 파일로 저장한다 — Markdown 을 거치지 않아 글자 서식 기호가 지워지지 않는다 */
+export async function saveHwpxFromBlocks(docId: string, blocks: DocBlock[], title: string): Promise<HwpxExportResult> {
+  return saveDocumentBytes(docId, "hwpx", docBlocksToHwpx(blocks, { title }), "HWPX");
 }
 
 /** 정본(DocLang 문서)을 .dclx 로 저장한다 */

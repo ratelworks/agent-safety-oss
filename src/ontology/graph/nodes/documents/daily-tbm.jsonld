@@ -393,6 +393,16 @@
           "checkPoints": []
         },
         {
+          "key": "crew",
+          "label": "작업 인원",
+          "required": false,
+          "inputGuide": "오늘 작업에 투입되는 인원. 오늘의 작업 칸에 함께 적었으면 비워 둔다.",
+          "examples": [
+            "12명"
+          ],
+          "checkPoints": []
+        },
+        {
           "key": "hazardsToday",
           "label": "파악한 유해·위험 요인 (오늘 작업)",
           "required": true,
@@ -422,6 +432,30 @@
           "checkPoints": []
         },
         {
+          "key": "tbmRows",
+          "label": "위험요인별 정리 (요인·위험성 수준·개선대책·이행 결과)",
+          "required": false,
+          "source": "산업안전보건법 시행규칙 제37조의3제2호 · 위험성평가 고시 제16조제1항제3호",
+          "inputGuide": "위험요인 한 건을 한 행으로 적는다 — 요인, 위험성 수준 결정 결과, 개선대책, 작업 시작 전 이행 결과. 이 목록을 쓰면 위 세 칸은 비워 둬도 된다(목록에서 채운다). 이행 결과는 실제로 확인한 뒤에 적는다.",
+          "examples": [
+            [
+              {
+                "hazard": "개구부 추락",
+                "riskDecision": "허용 불가 (개선 후 작업)",
+                "improvement": "개구부 덮개 고정, 안전난간 설치",
+                "result": "확인 전"
+              },
+              {
+                "hazard": "자재 낙하",
+                "riskDecision": "허용 가능 (현 대책 유지)",
+                "improvement": "낙하물 방지망 유지, 하부 출입 통제",
+                "result": "확인 전"
+              }
+            ]
+          ],
+          "checkPoints": []
+        },
+        {
           "key": "keyControl",
           "label": "근로자가 준수하여야 할 사항 및 주의하여야 할 사항",
           "required": true,
@@ -444,12 +478,38 @@
           "checkPoints": []
         },
         {
+          "key": "proposalResponse",
+          "label": "근로자 의견 반영 결과",
+          "required": false,
+          "source": "위험성평가 고시 제16조제1항제3호",
+          "inputGuide": "들은 의견을 어떻게 반영했는지, 또는 언제 어떻게 반영하기로 했는지 적는다.",
+          "examples": [
+            "개구부 덮개 고정 방식 변경 — 오늘 오전 중 조치하기로 함"
+          ],
+          "checkPoints": []
+        },
+        {
           "key": "participants",
           "label": "참석자 명단·서명",
           "required": true,
           "source": "위험성평가 고시 제16조제1항제3호 · 제17조제1항제5호",
           "inputGuide": "전원 자필 서명 (외국인 모국어).",
           "examples": [],
+          "checkPoints": []
+        },
+        {
+          "key": "attendees",
+          "label": "참석자 성명 (서명은 자필)",
+          "required": false,
+          "source": "위험성평가 고시 제16조제1항제3호 · 제17조제1항제5호",
+          "inputGuide": "참석자 성명 목록 — 사람마다 서명 칸이 생긴다. 서명은 출력한 뒤 본인이 직접 한다.",
+          "examples": [
+            [
+              "김철수",
+              "이영희",
+              "박민수"
+            ]
+          ],
           "checkPoints": []
         }
       ]

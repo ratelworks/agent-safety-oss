@@ -202,13 +202,13 @@ export function doclangToBlocks(xml: string): { blocks: DocBlock[]; title: strin
 
 // ───── 미리보기 Markdown ─────
 /** 글자 서식 기호를 감싼다 — Markdown 으로 읽어도 적힌 글자 그대로 보이게 */
-const escapeInline = (s: string): string => s.replace(INLINE_MARKS, "\\$&");
+export const escapeInline = (s: string): string => s.replace(INLINE_MARKS, "\\$&");
 /** 한 줄 글 — 줄 첫머리의 블록 기호(제목 #·목록 - + 1.·표 |·인용 >·코드·구분선)도 감싼다 */
-const escapeLine = (s: string): string =>
+export const escapeLine = (s: string): string =>
   escapeInline(s)
     .replace(/^(\s*)([-+#|])/, "$1\\$2")
     .replace(/^(\s*\d+)([.)])(\s)/, "$1\\$2$3");
-const cellText = (s: string): string => escapeInline(s).replace(/\|/g, "\\|").replace(/\n/g, "<br>");
+export const cellText = (s: string): string => escapeInline(s).replace(/\|/g, "\\|").replace(/\n/g, "<br>");
 
 /** 본문 블록을 Markdown 으로 — 모든 글은 여기서 한 번 감싼다 */
 export function blocksToMarkdown(blocks: DocBlock[]): string {

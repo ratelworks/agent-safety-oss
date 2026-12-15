@@ -6,6 +6,7 @@ import { kstToday } from "./datetime-kst.js";
 import { renderIri } from "./iri-renderer.js";
 import { approvalText } from "./approval-copy.js";
 import { fieldDetailTable } from "./field-detail.js";
+import { blankApprovalRoles, responsibleNameFromSigns } from "./approval-chain.js";
 
 // XML 1.0 불법 제어문자(u0000-u0008, u000B, u000C, u000E-u001F)는 escape 불가 — 맵 폴백("")으로 제거
 const XML_ESCAPE_PATTERN = /[&<>"\u0000-\u0008\u000B\u000C\u000E-\u001F]/g;
@@ -310,6 +311,8 @@ export interface SafetyDocumentDoclangInput {
    * 법령 기호를 한글 표기로, 빈 칸은 손으로 채울 빈칸으로 둔다. 한글 파일은 이 정본에서 만든다.
    */
   canonical?: boolean;
+  /** 행 표가 대신 싣는 글 칸 — 정본의 본문 표에서 뺀다(칸 값 목록에는 그대로 남는다) */
+  hiddenFields?: readonly string[];
   /** 문서 메타 칸 — Markdown 본문과 같은 칸 이름·값 (없으면 기본 칸) */
   metaRows?: Array<{ label: string; value?: unknown; placeholder?: string }>;
   /** 인용 조문의 수록 판본 문장 (법령 근거 끝에 싣는다) */
@@ -621,7 +624,7 @@ function buildMetaRows(document: DocumentNode, draft: Record<string, unknown>): 
   const metadata = (draft.metadata ?? {}) as Record<string, unknown>;
   const siteName = draft.siteName ?? draft.projectName ?? metadata.siteName ?? metadata.projectName ?? "(미작성)";
   const planDate = draft.compileDate ?? draft.planDate ?? metadata.planDate ?? metadata.assessmentDate ?? kstToday();
-  const supervisor = draft.supervisor ?? draft.compiler ?? draft.principal_sign ?? metadata.supervisor;
+  const supervisor = draft.supervisor ?? draft.compiler ?? responsibleNameFromSigns(draft) ?? metadata.supervisor;
   const period =
     draft.workPeriod ??
     draft.validPeriod ??
@@ -649,15 +652,17 @@ function renderMeta(input: SafetyDocumentDoclangInput): string {
 }
 
 /** 결재선 — 정본은 성명·서명·일자 칸을 손으로 채우게 비워 둔다 */
-function renderApprovalChain(draft: Record<string, unknown>, canonical = false): string {
+function renderApprovalChain(document: DocumentNode, draft: Record<string, unknown>, canonical = false): string {
   const chain = Array.isArray(draft.approvalChain) ? draft.approvalChain.filter((item) => item && typeof item === "object") : [];
   const blank = (placeholder: string): string => (canonical ? "" : placeholder);
+  const filled = (value: unknown): boolean => value !== undefined && value !== null && value !== "";
   const rows = chain.length > 0
     ? chain.map((item) => {
         const row = item as Record<string, unknown>;
-        return [row.role ?? "", row.name ?? "", row.signed ? "서명" : blank("(미서명)"), row.date ?? blank("(미기재)")];
+        return [row.role ?? "", filled(row.name) ? row.name : blank("(미작성)"), row.signed ? "서명" : blank("(미서명)"), filled(row.date) ? row.date : blank("(미기재)")];
       })
-    : ["사업주", "관리감독자", "근로자대표"].map((role) => [role, blank("(미작성)"), blank("(미서명)"), blank("(미기재)")]);
+    // 빈 결재표의 역할·순서는 문서가 정한 결재선 — 없는 문서만 기본 세 역할
+    : blankApprovalRoles(document as Parameters<typeof blankApprovalRoles>[0]).map((role) => [role, blank("(미작성)"), blank("(미서명)"), blank("(미기재)")]);
   return [canonical ? heading(2, "결재선") : "", simpleTable("결재선", ["역할", "성명", "서명", "일자"], rows)].filter(Boolean).join("\n");
 }
 
@@ -718,21 +723,23 @@ export function numberedSections(sections: DocumentSection[]): Array<{ section: 
   return out;
 }
 
-function renderSection(numbered: string, section: DocumentSection, draft: Record<string, unknown>, canonical = false): string {
+function renderSection(numbered: string, section: DocumentSection, draft: Record<string, unknown>, canonical = false, hidden: ReadonlySet<string> = new Set()): string {
   const custom = customXml([{ tag: CUSTOM_TAG.legalSource, value: section.legalSource }]);
   // 정본은 절 제목에 근거를 함께 적는다 (Markdown 본문·결재본과 같은 제목)
   const title = canonical ? sectionHeadingWithSource(numbered, section.legalSource) : numbered;
   const body = [heading(2, title, custom)];
+  // 행 표가 대신 싣는 글 칸은 상세 표가 실리는 정본에서만 뺀다
+  const shownFields = canonical ? section.fields.filter((field) => !hidden.has(field.key)) : section.fields;
 
-  if (section.fields.length > 0) {
-    body.push(keyValueTable(section.title, section.fields.map((field) => {
+  if (shownFields.length > 0) {
+    body.push(keyValueTable(section.title, shownFields.map((field) => {
       const value = resolveDraftFieldValue(draft, field.key, field.label);
       return [field.label, isEmptyValue(value) ? "" : toText(value)];
     })));
   }
   if (canonical) {
     // 표 형태 값(재해자 명단·위험성평가 행 등)은 상세 표로 — 작성 안내는 정본에 싣지 않는다
-    for (const field of section.fields) {
+    for (const field of shownFields) {
       const detail = fieldDetailTable(field.key, resolveDraftFieldValue(draft, field.key, field.label));
       if (detail) body.push(heading(3, `${field.label} 상세`), simpleTable(`${field.label} 상세`, detail.headers, detail.rows));
     }
@@ -920,6 +927,7 @@ export function serializeSafetyDocumentToDoclang(input: SafetyDocumentDoclangInp
   ]);
   const genericSections = numberedSections(input.sections);
   const canonical = input.canonical === true;
+  const hiddenFields = new Set(input.hiddenFields ?? []);
   const body = [
     metadataToHead(document),
     canonical ? "" : textElement(input.statusText),
@@ -927,9 +935,9 @@ export function serializeSafetyDocumentToDoclang(input: SafetyDocumentDoclangInp
     // 문서 설명은 도구가 문서 종류를 설명하는 글이라 정본 본문에는 싣지 않는다(<head> 에만)
     document.description && !canonical ? textElement(document.description) : "",
     renderMeta(input),
-    renderApprovalChain(draft, canonical),
+    renderApprovalChain(document, draft, canonical),
     renderWorkConditions(draft, canonical),
-    ...genericSections.map(({ section, title }) => renderSection(title, section, draft, canonical)),
+    ...genericSections.map(({ section, title }) => renderSection(title, section, draft, canonical, hiddenFields)),
     renderHazards(input),
     renderWorkSteps(input),
     renderControls(input),

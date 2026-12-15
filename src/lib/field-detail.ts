@@ -39,6 +39,10 @@ export const DETAIL_COLUMN_ORDER: Record<string, string[]> = {
     "owner",
     "due",
   ],
+  // 작업 전 안전점검회의 — 위험요인 한 건이 한 행 (시행규칙 제37조의3 제2호의 네 항목)
+  tbmRows: ["hazard", "riskDecision", "improvement", "result"],
+  // 참석자 — 서명은 자필이라 빈 칸으로 둔다
+  attendees: ["no", "name", "signed"],
 };
 
 export const DETAIL_COLUMN_LABELS: Record<string, string> = {
@@ -68,7 +72,11 @@ export const DETAIL_COLUMN_LABELS: Record<string, string> = {
   residualRisk: "잔여위험도",
   owner: "책임자",
   due: "기한",
+  riskDecision: "위험성 수준 결정 결과",
+  improvement: "개선대책",
+  result: "이행 결과 (작업 전 확인)",
   // 사람 명단 (참석자·이수자·채용자·작업자)
+  no: "번호",
   signed: "서명",
   hireDate: "채용일",
   language: "언어",
