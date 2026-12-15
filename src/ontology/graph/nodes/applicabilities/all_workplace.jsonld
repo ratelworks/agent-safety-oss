@@ -4,9 +4,19 @@
   "@type": "Applicability",
   "label": "모든 사업장 (위험성평가 등 공통 의무)",
   "condition": {
-    "var": "workforce",
-    "op": ">=",
-    "value": 1
+    "any": [
+      {
+        "not": {
+          "var": "workforce",
+          "op": "exists"
+        }
+      },
+      {
+        "var": "workforce",
+        "op": ">=",
+        "value": 1
+      }
+    ]
   },
   "legalBasis": [
     "art:산안법:36"
@@ -16,5 +26,6 @@
     "createdAt": "2026-05-20",
     "createdBy": "external-audit-2026-05-20 (deterministic rule layer)",
     "ruleSchema": "JSON Logic + ApplicabilityContext"
-  }
+  },
+  "exemptionNote": "상시근로자가 없는 사업장"
 }

@@ -7,16 +7,18 @@
  * 입력: siteId 선택 (미지정 시 profile.jsonld 첫 번째 사업장)
  * 출력: 적용 의무 N종 + 각 의무의 작성주기 / 제출처 / 마감 / 보관 / 다음 작성일
  *
- * 적용 판정:
- *   - "전 사업장"          → applies
- *   - "50인 이상" + 인원   → 매칭
- *   - "건설업 50억 이상"   → 업종 + 도급금액
- *   - 매칭 불확실          → depends_on_review
+ * 적용 판정 — 문서에 연결된 조건을 적용 여부 조회와 같은 곳(lib/scale-applicability)에서 평가한다:
+ *   - 조건 충족                         → applies
+ *   - 입력으로 확인된 대상 아님         → likely_excludes
+ *   - 입력이 없거나 사람이 확인할 조건  → depends_on_review (판정 사유에 넣을 값·확인할 것)
  */
 import { z } from "zod";
 import type { ToolDefinition, McpToolResult } from "../lib/types.js";
 import { loadProfile } from "../lib/site-profile.js";
 import { loadMaster } from "../lib/master-loader.js";
+import { getDocument } from "../lib/graph-nodes-loader.js";
+import type { ApplicabilityContext, ApplicabilityVerdict } from "../lib/applicability-rule.js";
+import { judgeDocumentApplicability } from "../lib/scale-applicability.js";
 // Issue #6 lateral (2026-05-22) — industry 자연어 alias
 import { aliasedEnum, INDUSTRY_ALIASES } from "../lib/input-aliases.js";
 
@@ -31,65 +33,39 @@ interface SiteFacts {
   hasContractor?: boolean;
 }
 
-function evaluateApplicability(scope: string, facts: SiteFacts): { verdict: Verdict; reason: string } {
-  const s = scope.trim();
-  if (!s) return { verdict: "depends_on_review", reason: "applicableScope 정의 부재" };
+/** 공용 판정(대상·대상 아님·입력 필요·사람 확인) → 이 도구의 판정 값 */
+const VERDICT_MAP: Record<ApplicabilityVerdict, Verdict> = {
+  applies: "applies",
+  not_applicable: "likely_excludes",
+  needs_input: "depends_on_review",
+  check: "depends_on_review",
+};
+/** 원 → 억원 */
+const WON_PER_EOK = 100_000_000;
 
-  if (s === "전 사업장" || /전\s*사업장/.test(s)) {
-    return { verdict: "applies", reason: "전 사업장 적용" };
-  }
+/** 사업장 사실 → 조건 평가 입력. 모르는 값은 비워 둔다 (비어 있으면 "입력 필요"로 나온다) */
+function toContext(facts: SiteFacts): ApplicabilityContext {
+  const industry =
+    facts.isConstruction === true ? "construction"
+    : facts.industry === "manufacturing" || facts.industry === "service" || facts.industry === "other" ? facts.industry
+    : undefined;
+  return {
+    workforce: facts.workforce,
+    constructionValue: facts.contractAmount !== undefined ? facts.contractAmount / WON_PER_EOK : undefined,
+    industry,
+    contractor: facts.hasContractor,
+  };
+}
 
-  // 50인 이상 / 100인 이상 / N인 이상 패턴
-  const workforceMatch = s.match(/(\d+)\s*인\s*이상/);
-  if (workforceMatch && facts.workforce !== undefined) {
-    const threshold = Number(workforceMatch[1]);
-    if (facts.workforce >= threshold) {
-      return { verdict: "applies", reason: `상시근로자 ${facts.workforce}명 ≥ ${threshold}명 기준` };
-    }
-    return { verdict: "likely_excludes", reason: `상시근로자 ${facts.workforce}명 < ${threshold}명 기준` };
-  }
-
-  // 건설업 50억 이상 패턴
-  if (/건설/.test(s) && /(\d+)\s*억\s*이상/.test(s)) {
-    const m = s.match(/(\d+)\s*억\s*이상/);
-    const threshold = Number(m![1]) * 100_000_000;
-    if (facts.isConstruction === false) {
-      return { verdict: "likely_excludes", reason: "건설업 아님" };
-    }
-    if (facts.contractAmount !== undefined) {
-      if (facts.contractAmount >= threshold) {
-        return {
-          verdict: "applies",
-          reason: `건설업 도급금액 ${(facts.contractAmount / 1e8).toFixed(1)}억 ≥ ${threshold / 1e8}억 기준`,
-        };
-      }
-      return {
-        verdict: "likely_excludes",
-        reason: `건설업 도급금액 ${(facts.contractAmount / 1e8).toFixed(1)}억 < ${threshold / 1e8}억 기준`,
-      };
-    }
-    return { verdict: "depends_on_review", reason: "건설업 여부·도급금액 미확인" };
-  }
-
-  // 도급 관련
-  if (/도급/.test(s)) {
-    if (facts.hasContractor === false) {
-      return { verdict: "likely_excludes", reason: "도급 관계 없음" };
-    }
-    return { verdict: "depends_on_review", reason: `도급 조건 — 사용자 검토 필요: "${s}"` };
-  }
-
-  // N~M인 범위 / 한정업종 등
-  if (/한정업종|특정업종|별표|업종/.test(s)) {
-    return { verdict: "depends_on_review", reason: `업종·별표 조건 — 사용자 검토 필요: "${s}"` };
-  }
-
-  // 노사협의 / 자율 등
-  if (/노사협의|자율|선택/.test(s)) {
-    return { verdict: "depends_on_review", reason: `사업장 자체 결정 조건: "${s}"` };
-  }
-
-  return { verdict: "depends_on_review", reason: `룰 미매칭: "${s}"` };
+/**
+ * 문서 한 건의 판정 — 적용 여부 조회(query_applicability)와 같은 곳에서 가린다.
+ * 문서에 연결된 조건을 실제로 평가하므로, 금액 기준이 있는 의무가 인원 입력만으로 빠지지 않는다.
+ */
+async function evaluateApplicability(docId: string, scope: string, ctx: ApplicabilityContext): Promise<{ verdict: Verdict; reason: string }> {
+  const node = await getDocument(docId);
+  if (!node) return { verdict: "depends_on_review", reason: "문서 정보를 찾지 못함 — 근거 조문으로 확인" };
+  const judged = await judgeDocumentApplicability(node, scope, ctx);
+  return { verdict: VERDICT_MAP[judged.verdict], reason: judged.reason };
 }
 
 function deriveSiteFacts(args: {
@@ -147,8 +123,9 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
   const master = loadMaster().documents;
   const targetVerdicts = new Set(args.verdictFilter ?? ["applies", "likely_applies", "depends_on_review"]);
 
-  const evaluations = master.map((doc) => {
-    const ev = evaluateApplicability(doc.applicableScope, facts);
+  const ctx = toContext(facts);
+  const evaluations = await Promise.all(master.map(async (doc) => {
+    const ev = await evaluateApplicability(doc.docId, doc.applicableScope, ctx);
     return {
       docId: doc.docId,
       title: doc.title,
@@ -164,7 +141,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
       nextDueRule: doc.nextDueRule,
       penaltyOnMissing: doc.penaltyOnMissing,
     };
-  });
+  }));
 
   const filtered = evaluations.filter((e) => targetVerdicts.has(e.verdict));
   const groupedByCategory = filtered.reduce<Record<string, typeof filtered>>((acc, e) => {
@@ -244,7 +221,7 @@ export const assessMyObligationsTool: ToolDefinition = {
   name: "assess_my_obligations",
   title: "사업장 법정의무 진단",
   description:
-    "현재 등록된 사이트 프로파일을 기준으로 94종 법정의무문서 중 적용 의무를 진단한다. 인원·도급금액·업종·도급관계로 자동 평가하고, 매칭이 불확실한 항목은 'depends_on_review' 로 분류한다. 각 의무의 제출처·마감·보관·전자제출 URL 동시 출력. (라이프사이클 §1.1 인식 단계)",
+    "현재 등록된 사이트 프로파일을 기준으로 94종 법정의무문서 중 적용 의무를 진단한다. 인원·도급금액·업종·도급관계로 문서마다 연결된 조건을 평가하고, 입력이 없거나 사람이 확인할 항목은 'depends_on_review' 로 분류해 판정 사유에 넣을 값·확인할 것을 적는다. 각 의무의 제출처·마감·보관·전자제출 URL 동시 출력. (라이프사이클 §1.1 인식 단계)",
   inputSchema,
   handler,
 };

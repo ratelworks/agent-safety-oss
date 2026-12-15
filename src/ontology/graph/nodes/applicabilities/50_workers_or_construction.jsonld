@@ -2,18 +2,78 @@
   "@context": "../../context.jsonld",
   "@id": "applic:50_workers_or_construction",
   "@type": "Applicability",
-  "label": "50인 이상 또는 건설업 (안전관리자 선임)",
+  "label": "안전관리자 선임 대상 (시행령 별표 3 — 상시근로자 50명 이상, 건설업은 공사금액 50억원 이상)",
   "condition": {
     "any": [
       {
-        "var": "workforce",
-        "op": ">=",
-        "value": 50
+        "all": [
+          {
+            "var": "industry",
+            "op": "==",
+            "value": "manufacturing"
+          },
+          {
+            "var": "workforce",
+            "op": ">=",
+            "value": 50
+          }
+        ]
       },
       {
-        "var": "industry",
-        "op": "==",
-        "value": "construction"
+        "all": [
+          {
+            "var": "industry",
+            "op": "in",
+            "value": [
+              "service",
+              "other"
+            ]
+          },
+          {
+            "var": "workforce",
+            "op": ">=",
+            "value": 50
+          },
+          {
+            "var": "listedInDecreeAnnex3",
+            "op": "==",
+            "value": true,
+            "ask": "업종이 시행령 별표 3에 있는지, 그 업종의 상시근로자 수 기준(50명 또는 100명 이상)에 드는지"
+          }
+        ]
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "==",
+            "value": "construction"
+          },
+          {
+            "var": "constructionValue",
+            "op": ">=",
+            "value": 100
+          }
+        ]
+      },
+      {
+        "all": [
+          {
+            "var": "industry",
+            "op": "==",
+            "value": "construction"
+          },
+          {
+            "var": "constructionValue",
+            "op": ">=",
+            "value": 50
+          },
+          {
+            "var": "subcontractor",
+            "op": "==",
+            "value": false
+          }
+        ]
       }
     ]
   },
@@ -22,10 +82,12 @@
     "art:산안법시행령:16"
   ],
   "legalWeight": "mandatory",
-  "exemptionNote": "50인 미만 비건설업 — 안전관리자 선임 의무 면제 (사업주·현장소장 직접 관리)",
+  "exemptionNote": "상시근로자 50명 미만(건설업은 공사금액 50억원 미만, 관계수급인은 100억원 미만) — 안전관리자 선임 대상이 아니다 (시행령 별표 3)",
   "_meta": {
     "createdAt": "2026-05-20",
     "createdBy": "external-audit-2026-05-20 (deterministic rule layer)",
-    "ruleSchema": "JSON Logic + ApplicabilityContext"
+    "ruleSchema": "JSON Logic + ApplicabilityContext",
+    "updatedAt": "2026-12-15",
+    "note": "건설업은 공사금액 기준(50억원, 관계수급인 100억원)으로 가린다 — 시행령 별표 3 제49호"
   }
 }

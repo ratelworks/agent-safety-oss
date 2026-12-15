@@ -1,0 +1,40 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "applic:industrial_physician_scope",
+  "@type": "Applicability",
+  "label": "산업보건의 선임 대상 (시행령 제29조 — 보건관리자를 두어야 하는 사업으로서 상시근로자 50명 이상)",
+  "condition": {
+    "all": [
+      {
+        "var": "workforce",
+        "op": ">=",
+        "value": 50
+      },
+      {
+        "var": "healthManagerRequired",
+        "op": "==",
+        "value": true,
+        "ask": "보건관리자를 두어야 하는 사업인지 (시행령 제20조·별표 5)"
+      },
+      {
+        "var": "physicianNotExempt",
+        "op": "==",
+        "value": true,
+        "ask": "의사를 보건관리자로 선임했거나 보건관리전문기관에 보건관리자 업무를 위탁한 경우가 아닌지 (시행령 제29조제1항 단서)"
+      }
+    ]
+  },
+  "legalBasis": [
+    "art:산안법:22",
+    "art:산안법시행령:29"
+  ],
+  "exemptionNote": "상시근로자 50명 미만 — 산업보건의 선임 대상이 아니다 (시행령 제29조제1항)",
+  "legalWeight": "mandatory",
+  "verificationStatus": "verified",
+  "jurisdiction": "KR",
+  "_meta": {
+    "createdAt": "2026-12-15",
+    "ruleSchema": "JSON Logic + ApplicabilityContext",
+    "sourceUrl": "https://www.law.go.kr/법령/산업안전보건법시행령"
+  }
+}
