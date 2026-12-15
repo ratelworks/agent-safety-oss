@@ -25,13 +25,13 @@
     "alignSource": "align-nodes-bulk.ts (KOSHA 권고 + 산안법 본문 기반)"
   },
   "applicableWhen": {
-    "appliesTo": "applic:all_workplace",
-    "scaleNotes": "안전검사대상(프레스·전단기·크레인·리프트·압력용기 등) 사용사업주. 검사주기 1~3년."
+    "appliesTo": "applic:safety_inspection_11",
+    "scaleNotes": "안전검사대상기계등(시행령 제78조제1항)을 사용하는 사업주. 검사 주기는 기계마다 다르다 — 크레인(이동식 제외)·리프트(이삿짐운반용 제외)·곤돌라는 설치가 끝난 날부터 3년 이내 최초 검사 후 2년마다(건설현장에서 사용하는 것은 최초로 설치한 날부터 6개월마다) (시행규칙 제126조제1항)."
   },
   "exemptedWhen": {
     "reasons": [
-      "대상 외 기계",
-      "사용 종료 신고 후"
+      "사용하는 사업주와 소유자가 다른 경우 — 소유자가 안전검사를 받는다 (법 제93조제1항 후단)",
+      "다른 법령에 따라 안전성에 관한 검사나 인증을 받아 안전검사가 면제되는 경우 (법 제93조제2항)"
     ]
   },
   "requiredFields": [
@@ -155,9 +155,6 @@
     "entity:ats",
     "entity:moel",
     "src:kosha_portal"
-  ],
-  "appliesTo": [
-    "applic:safety_inspection_11"
   ],
   "sections": [
     {

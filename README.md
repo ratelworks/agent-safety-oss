@@ -305,7 +305,7 @@ node build/cli.js call find_work_plan_targets \
 | 서식 | 한글·PDF·엑셀·Markdown <!-- INV:FORMS_TOTAL -->132<!-- /INV:FORMS_TOTAL -->건의 목록. 일부는 원본을 내려받을 링크로 제공 |
 | 핵심 법령·고시 | <!-- INV:LAW_BUNDLE_COUNT -->10<!-- /INV:LAW_BUNDLE_COUNT -->개에서 선별한 조문 <!-- INV:LAW_ARTICLES -->90<!-- /INV:LAW_ARTICLES -->개. 법령별로 수록 범위와 동기화 날짜가 다름 |
 | KOSHA Guide | 본문 <!-- INV:KOSHA_BODY -->1,040<!-- /INV:KOSHA_BODY -->건. 폐지된 자료도 포함하므로 사용 전 상태 확인 |
-| 작업과 근거의 연결 | 작업·위험요인·대책·법령·문서 등 <!-- INV:GRAPH_TOTAL -->5,880<!-- /INV:GRAPH_TOTAL -->개 항목과 <!-- INV:GRAPH_EDGES -->46,168<!-- /INV:GRAPH_EDGES -->개 연결 |
+| 작업과 근거의 연결 | 작업·위험요인·대책·법령·문서 등 <!-- INV:GRAPH_TOTAL -->5,880<!-- /INV:GRAPH_TOTAL -->개 항목과 <!-- INV:GRAPH_EDGES -->46,164<!-- /INV:GRAPH_EDGES -->개 연결 |
 
 재배포 조건에 따라 별도 자료를 받아야 하는 도구도 있습니다. 예를 들어 `search_sif_archive`를 쓰려면 원본 데이터를 따로 준비해야 합니다.
 
