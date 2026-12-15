@@ -10,9 +10,6 @@ jobs:
   build:
     name: typecheck · build · smoke
     runs-on: ubuntu-latest
-    # 문서 생성은 기본으로 정본(.dclx)을 저장한다 — 시험 파일은 실행기 임시 폴더에 둔다
-    env:
-      SAFETY_LOCAL_DIR: ${{ runner.temp }}/agent-safety-oss
 
     strategy:
       matrix:
@@ -20,6 +17,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      # 문서 생성은 기본으로 정본(.dclx)을 저장한다 — 시험 파일은 실행기 임시 폴더에 둔다.
+      # 실행기 값(runner)은 작업 단위 env 에서 쓸 수 없어 단계에서 넣는다 — 뒤의 모든 단계에 적용된다.
+      - name: Set local data dir
+        run: echo "SAFETY_LOCAL_DIR=$RUNNER_TEMP/agent-safety-oss" >> "$GITHUB_ENV"
 
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v7
