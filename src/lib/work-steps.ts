@@ -26,6 +26,8 @@ const GENERIC_TOKENS: ReadonlySet<string> = new Set(["작업", "공사", "시공
 const STEP_ACTION_TOKENS: ReadonlySet<string> = new Set(["시공", "설치", "해체", "조립"]);
 /** 두 번째 공종을 찾을 때 작업명을 낱말로 나누는 구분자 */
 const SECOND_WORK_WORD_SPLIT = /[\s.,()·]+/;
+/** 공종 이름 뒤에 붙여 공종임을 밝히는 말 ("철골작업", "도장공사") */
+const SECOND_WORK_SUFFIXES: readonly string[] = ["작업", "공사"];
 /** 공종 이름 낱말 뒤에 붙어도 같은 낱말로 보는 조사·어미 ("도장을", "도장하는") */
 const SECOND_WORK_ENDINGS: ReadonlySet<string> = new Set(["을", "를", "이", "가", "은", "는", "과", "와", "도", "하는", "하기", "하고", "할", "한", "중"]);
 /** 공종 이름 낱말 바로 뒤에 오면 그 낱말이 작업을 가리킨다고 보는 동작어 ("콘크리트 타설", "도장 작업") */
@@ -811,11 +813,19 @@ export async function findSecondNamedWork(
     if (firstStepNames.some((st) => st.includes(name))) continue;
     // 작업명의 낱말로 들어 있고(조사·"하는" 등이 붙어도), 그 낱말이 동작 앞이나 끝에 있어야 한다 —
     // "철근 다발 인양" 의 철근처럼 다른 작업의 대상물인 말은 공종이 아니다
-    const at = qWords.findIndex((w) => w === name || w === `${name}작업` || w === `${name}공사` || (w.startsWith(name) && SECOND_WORK_ENDINGS.has(w.slice(name.length))));
+    // "철골작업"·"철골작업과"처럼 이름에 "작업·공사"를 붙여 쓴 낱말 — 다른 작업의 대상물이 아니라 공종을 가리킨다
+    const namedAsWork = (w: string): boolean => {
+      if (!w.startsWith(name)) return false;
+      const rest = w.slice(name.length);
+      const suffix = SECOND_WORK_SUFFIXES.find((x) => rest.startsWith(x));
+      return suffix !== undefined && (rest === suffix || SECOND_WORK_ENDINGS.has(rest.slice(suffix.length)));
+    };
+    const at = qWords.findIndex((w) => w === name || namedAsWork(w) || (w.startsWith(name) && SECOND_WORK_ENDINGS.has(w.slice(name.length))));
     if (at < 0) continue;
     const next = qWords[at + 1];
     const endsVerb = qWords[at] !== name && !qWords[at].endsWith("작업") && !qWords[at].endsWith("공사");
-    if (!(next === undefined || endsVerb || SECOND_WORK_ACTIONS.has(next))) continue;
+    // 공종으로 적은 낱말이면 뒤에 무엇이 와도("철골작업 및 타워크레인") 두 번째 공종이다
+    if (!(next === undefined || endsVerb || namedAsWork(qWords[at]) || SECOND_WORK_ACTIONS.has(next))) continue;
     const second = await getWorkSteps(c);
     if (second && second.result.work === c && second.result.work !== first.work) return second;
   }
