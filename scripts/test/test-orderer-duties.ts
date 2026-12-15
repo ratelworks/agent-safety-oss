@@ -203,7 +203,7 @@ async function main(): Promise<void> {
   check("도구가 발주처 줄을 판정과 같게 낸다", isDeepStrictEqual(withKrc.structured.orderer.duties, Object.values(krc)) && withKrc.structured.orderer.kind === "public_corp");
   check("도구 글에 발주처 표와 확인한 판이 보인다", withKrc.text.includes("## 발주처에 따라 달라지는 것 (한국농어촌공사 — 발주청이 발주한 공사)") && withKrc.text.includes("[2025-01-01 전부개정본]") && withKrc.text.includes("계약문서에 첨부된 판을 확인한다"));
   check("발주처를 주지 않으면 도구 글이 그렇게 적는다", without.text.includes("발주처 종류를 받지 못했다") && without.text.includes("발주처 종류(ordererKind) 또는 발주처(orderer)"));
-  const rejects = async (args: Record<string, unknown>): Promise<boolean> => findConstructionStartDutiesTool.handler(args).then(() => false, () => true);
+  const rejects = async (args: Record<string, unknown>): Promise<boolean> => Promise.resolve().then(() => findConstructionStartDutiesTool.handler(args)).then(() => false, () => true);
   check("도구가 없는 발주처·없는 종류·어긋난 조합을 받지 않는다", (await rejects({ orderer: "nobody" })) && (await rejects({ ordererKind: "state" })) && (await rejects({ orderer: "mnd", ordererKind: "public_corp" })));
 
   console.log(failed === 0 ? "\n✅ 전체 통과" : `\n❌ 실패 ${failed}건`);

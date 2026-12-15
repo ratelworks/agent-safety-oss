@@ -11,6 +11,9 @@
  *   - 번들 법령(guessLawCodeFromRef 로 식별)의 미수록 조문 인용 → 위반(exit 1)
  *   - 번들 외 법령(소방·환경 등 inBundle:false) → 대조 보류(통과). 발췌 번들 특성상
  *     번들 외 인용은 정상이므로 false positive 방지.
+ *   - 발췌 번들에는 없지만 시행예정 개정 표(src/ontology/upcoming-law-changes.json)에 실린 조문 → 통과.
+ *     문서가 "앞으로 바뀌는 조문"으로 드는 조문이고, 조문 조회가 시행일·달라지는 줄(새로 생기는 조문은 예정 본문)로 답한다.
+ *     표에도 없는 조문은 그대로 위반이다.
  *
  * 해소: 위반 조문을 src/ontology/safety-laws/*.md 에 법제처 원문 대조 후 추가하거나,
  *       문서에서 번들 보유 조문으로 수정.
@@ -23,6 +26,8 @@ import {
   extractAllArticles,
   guessLawCodeFromRef,
 } from "../../src/lib/safety-laws-loader.js";
+import { legalRefToIri } from "../../src/lib/article-iri-map.js";
+import { loadUpcomingLawChangeTable } from "../../src/lib/upcoming-law-changes.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -44,6 +49,10 @@ for (const law of listLaws()) {
   );
   shortNames.set(law.code, law.shortName);
 }
+
+/** 시행예정 개정 표에 실린 조문 주소 — 개정되는 조문과 새로 생기는 조문 */
+const upcomingTargets = new Set((await loadUpcomingLawChangeTable()).changes.map((c) => c.target));
+let upcomingCount = 0;
 
 const files = ["README.md"];
 for (const f of await readdir(join(ROOT, "docs"))) {
@@ -75,6 +84,7 @@ for (const rel of files) {
       const ref = sub ? `§${n}의${sub}` : `§${n}`;
       if (!code) continue; // 번들 외 법령 — 대조 보류(통과)
       if (bundle.get(code)?.has(ref)) okCount += 1;
+      else if (upcomingTargets.has(legalRefToIri(shortNames.get(code) ?? code, ref).iri ?? "")) upcomingCount += 1;
       else missing.push({ rel, lawName: shortNames.get(code) ?? code, ref });
     }
   }
@@ -89,7 +99,7 @@ for (const m of missing) {
 
 if (uniq.size === 0) {
   console.log(
-    `[doc-citation] OK ✅ — 번들 조문 인용 ${okCount}건 모두 실재 (스캔 ${files.length}개 문서)`,
+    `[doc-citation] OK ✅ — 번들 조문 인용 ${okCount}건 모두 실재 · 시행예정 개정 표의 조문 인용 ${upcomingCount}건 (스캔 ${files.length}개 문서)`,
   );
   process.exit(0);
 }
@@ -101,6 +111,6 @@ for (const [k, fs] of [...uniq].sort()) {
   console.error(`  - ${k.padEnd(20)} ← ${[...fs].join(", ")}`);
 }
 console.error(
-  `\n해소: 해당 조문을 src/ontology/safety-laws/*.md 에 법제처 원문 대조 후 추가하거나, 문서에서 번들 보유 조문으로 수정.`,
+  `\n해소: 해당 조문을 src/ontology/safety-laws/*.md 에 법제처 원문 대조 후 추가하거나, 문서에서 번들 보유 조문으로 수정. (시행예정 개정 표에 실린 조문은 통과한다)`,
 );
 process.exit(1);
