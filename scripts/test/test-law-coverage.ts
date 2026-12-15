@@ -35,7 +35,7 @@ const MEDIA_STATUS = resolve(ROOT, "scripts", "sync", "kosha-media-status.json")
 /** 원본 PDF(2026판 웹용)에서 읽은 QR 수 — 판이 바뀌면 함께 바꾼다 */
 const COMIC_QR_COUNT = 1044;
 /** 법제처 현행판의 부칙 수 (부칙단위) — 판본을 바꾸면 함께 바꾼다 */
-const SUPPLEMENT_UNITS: Record<string, number> = { 산안법: 15, 산안법시행령: 22, 산안법시행규칙: 15, 기준규칙: 31 };
+const SUPPLEMENT_UNITS: Record<string, number> = { 산안법: 16, 산안법시행령: 23, 산안법시행규칙: 17, 기준규칙: 31 };
 /** 부칙 문장 → 이어야 하는 조문 (원문에서 가져온 사례) — [법령키, 문장, 기대 조문 주소] */
 const SUPPLEMENT_REF_CASES: [string, string, string[]][] = [
   // 범위의 가운데 조문은 잇고, 그 뒤에 생긴 가지 조문(제112조의2)은 잇지 않는다
