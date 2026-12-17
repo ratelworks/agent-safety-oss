@@ -11,7 +11,7 @@
 **제공** 황룡건설(주) 안전보건기획부<br>
 **개발** 주식회사 라텔웍스 (Ratelworks Inc.)
 
-[바로 시작](#브라우저에서-시작하기) · [자동작성 흐름](#자동작성-흐름) · [AI 연결](#ai-비서에-연결하기) · [버전별 차이](#배포판과-소스-비교) · [착공 전 의무](#착공-전-의무) · [공공 데이터](#공공-데이터-연결) · [개발 문서](#개발과-기여)
+[바로 시작](#브라우저에서-시작하기) · [자동작성 흐름](#자동작성-흐름) · [AI 연결](#ai-비서에-연결하기) · [버전 3 변경점](#버전-3에서-달라진-점) · [착공 전 의무](#착공-전-의무) · [공공 데이터](#공공-데이터-연결) · [개발 문서](#개발과-기여)
 
 ## 브라우저에서 시작하기
 
@@ -25,15 +25,31 @@ npx -y agent-safety-oss viewer
 
 ### 첫 문서로 작업 전 안전회의록 작성하기
 
-1. **법정문서 폼**에서 **TBM 회의록**(Tool Box Meeting)을 선택합니다.
-2. **TBM 일시**와 **진행자**를 입력하고, **오늘의 작업**에 `A동 4층 거푸집 해체, 작업자 6명`을 적습니다.
-3. 아래로 내려가 **부분 검토**를 누릅니다. **결재 차단 항목**에서 빠진 정보를 찾고, 실제 현장 기록을 확인해 빈칸을 채웁니다.
-4. **작성 완료**를 누릅니다. 필수 항목이 남아 있으면 안내에 따라 보완합니다. 문서 화면에서 **한글 저장**, **MD 저장**, **인쇄/PDF** 중 필요한 형식을 선택하세요.
+**법정문서 폼**에서 **TBM 회의록**(Tool Box Meeting)을 선택하면 전용 작성 화면이 열립니다.
 
-[![TBM 회의록 작성 화면. 왼쪽에는 일시·진행자·오늘의 작업 입력란이 있고 오른쪽에는 문서 양식과 저장 버튼이 있습니다.](./docs/assets/viewer-form.png)](./docs/assets/viewer-form.png)
+[![TBM 회의록 전용 작성 화면. 왼쪽에 오늘의 작업·현장명·회의 일시 입력란이 있고, 오른쪽 인쇄 미리보기에 위험요인과 개선대책 표가 있습니다. 아래에 검토, 한글 저장, DocLang 저장, 인쇄 버튼이 있습니다. 가상의 현장으로 채운 작성 예시입니다.](./docs/assets/viewer-tbm.png)](./docs/assets/viewer-tbm.png)
+
+1. 왼쪽에 **오늘의 작업**, **현장명**, **TBM 일시**, **진행자**, **작업 인원**을 적습니다. 오늘의 작업에 `A동 4층 거푸집 해체`처럼 적으면 오른쪽 양식에 바로 표시됩니다.
+2. **위험요인 추가**로 항목을 늘리고, 항목마다 위험요인·위험성 수준 결정 결과·개선대책·이행 결과를 함께 적습니다. 양식에는 한 줄로 묶여 나옵니다.
+3. 참석자는 성명만 적습니다. 서명란은 비어 있고, 인쇄한 뒤 자필로 받습니다. 결재자 성명을 적어도 서명한 것으로 처리하지 않습니다.
+4. **검토**를 누르면 빠진 항목과 확인할 항목이 **검토 결과**에 나옵니다. 실제 현장 기록을 확인해 빈칸을 채웁니다.
+5. **한글 저장 (.hwpx)**, **DocLang 저장 (.dclx)**, **인쇄 / PDF 저장** 중 필요한 것을 누릅니다. 파일을 저장하면 파일의 위험요인·참석자·결재선 표가 화면과 같은지 대조한 결과도 **검토 결과**에 나옵니다.
+
+**작성 예시**를 누르면 가상의 현장으로 채운 예시가 열립니다. 예시는 내 회의록과 따로 두고 저장하지 않습니다.
+
+<details>
+<summary><strong>다른 문서는 공통 입력 폼에서 작성합니다</strong></summary>
+
+위험성평가나 작업계획서 같은 다른 문서는 **법정문서 폼**에서 문서를 선택하면 공통 입력 폼이 열립니다. TBM 회의록도 전용 화면 위의 **공통 입력 폼으로 열기**를 누르면 같은 폼으로 쓸 수 있습니다.
+
+1. 폼에 내용을 입력하고 아래로 내려가 **부분 검토**를 누릅니다. **결재 차단 항목**에서 빠진 정보를 찾고, 실제 현장 기록을 확인해 빈칸을 채웁니다.
+2. **작성 완료**를 누릅니다. 필수 항목이 남아 있으면 안내에 따라 보완합니다.
+3. 문서 화면에서 **한글 저장**, **DocLang 저장**, **MD 저장**, **인쇄/PDF** 중 필요한 형식을 선택합니다.
+
+</details>
 
 > [!IMPORTANT]
-> **작성 완료 후에도 담당자의 검토가 필요합니다.** 현장 상황과 근거 조문, 제출처의 서식을 대조하세요. 최종 판단과 서명, 제출은 담당자가 직접 합니다.
+> **작성한 뒤에도 담당자의 검토가 필요합니다.** 현장 상황과 근거 조문, 제출처의 서식을 대조하세요. 최종 판단과 서명, 제출은 담당자가 직접 합니다.
 
 ## 자동작성 흐름
 
@@ -133,48 +149,30 @@ npx -y agent-safety-oss call generate_safety_document \
 
 </details>
 
-## 배포판과 소스 비교
+## 버전 3에서 달라진 점
 
-아래는 [npm 2.4.0](https://www.npmjs.com/package/agent-safety-oss/v/2.4.0)과 [저장소의 미배포 변경 사항](./CHANGELOG.md)을 비교한 표입니다. **착공 전 의무와 장비별 작업계획서 대상 조회**를 쓰려면 표 아래의 소스 실행 방법을 펼쳐 보세요.
+2.4.0에서 올린다면 아래 세 가지를 먼저 확인하세요. 도구의 응답이나 저장해 둔 주소를 다른 프로그램에서 읽는 경우에 해당합니다. 공식 양식 이름표와 적용 여부 판정 값이 바뀐 것을 포함한 전체 내용은 [변경 기록](./CHANGELOG.md)에 있습니다.
 
-| 기능 | npm 2.4.0 | 이 저장소의 소스 |
-| --- | --- | --- |
-| 등록 도구 | 92개 | <!-- INV:TOOLS_TOTAL -->94<!-- /INV:TOOLS_TOTAL -->개 |
-| 문서 생성 기본값 | Markdown 본문 | DocLang 파일(`.dclx`) 저장과 Markdown 미리보기 |
-| 한글 저장 | 본문 기반 HWPX | 산업재해조사표는 공식 서식에 입력, 그 밖의 문서는 본문 기반 HWPX |
-| TBM 회의록 작성 화면 | 다른 문서와 같은 입력 폼 | 전용 작성 화면: 위험요인별 표, 참석자 서명란, 결재란 |
-| 브라우저에서 저장 | 한글(`.hwpx`), Markdown, 인쇄/PDF | DocLang(`.dclx`) 저장 추가 |
-| 착공 전 의무와 장비별 대상 조회 | 미포함 | 두 도구 모두 포함 |
-| 수록 조문의 시행예정 개정 | 미포함 | 시행일과 변경 내용 표시 |
+| 달라진 점 | 2.4.0 | 3.0.0 | 해당하면 할 일 |
+| --- | --- | --- | --- |
+| `generate_safety_document`의 기본 출력 | Markdown 본문 | DocLang 파일(`.dclx`) 저장과 Markdown 미리보기 | 파일 없이 본문만 받으려면 `format`을 `md`로 지정 |
+| 공종 항목의 주소와 관계 이름 | `cc:`로 시작(예: `cc:worktype/concrete`) | `safety:`로 시작(예: `safety:worktype/concrete`) | 저장해 둔 `cc:` 주소를 `safety:`로 바꿔 읽기 |
+| DocLang 판 | 0.9 | 0.11 | 0.9로 고정한 검증기를 0.11로 변경 |
 
-<details>
-<summary><strong>소스에서 실행하기</strong> · Git과 Node.js 필요</summary>
+새로 쓸 수 있는 기능입니다.
 
-```sh
-git clone https://github.com/ratelworks/agent-safety-oss.git
-cd agent-safety-oss
-npm ci
-npm run build
-node build/cli.js tools
-```
+| 기능 | 3.0.0 |
+| --- | --- |
+| TBM 회의록 작성 화면 | 전용 작성 화면: 위험요인별 표, 참석자 서명란, 결재란 |
+| 브라우저에서 저장 | 한글(`.hwpx`), Markdown, 인쇄/PDF에 DocLang(`.dclx`) 저장 추가 |
+| 한글 저장 | 산업재해조사표는 공식 서식에 입력, 그 밖의 문서는 본문 기반 HWPX |
+| [착공 전 의무](#착공-전-의무)와 [장비별 작업계획서 대상](#장비별-작업계획서-대상-조회) 조회 | 도구 두 개 추가 |
+| 수록 조문의 시행예정 개정 | 시행일과 변경 내용 표시 |
+| 등록 도구 | 92개에서 <!-- INV:TOOLS_TOTAL -->94<!-- /INV:TOOLS_TOTAL -->개로 |
 
-출력에서 `find_construction_start_duties`와 `find_work_plan_targets`를 찾으세요. 화면을 열려면 `node build/cli.js viewer`를 실행합니다. 아래의 `node build/cli.js` 예시도 같은 폴더에서 실행하세요.
+### 문서 출력 형식
 
-AI 비서에 연결하려면 위 설정에서 `command`를 `node`로 바꾸고 `args`에는 빌드한 `build/cli.js`의 **절대 경로**와 `serve`를 순서대로 넣습니다.
-
-**TBM 회의록 전용 화면**은 소스 빌드본의 화면에서 **법정문서 폼**의 **TBM 회의록**을 고르면 열립니다.
-
-[![TBM 회의록 전용 작성 화면. 왼쪽에 오늘의 작업·현장명·회의 일시 입력란이 있고, 오른쪽 인쇄 미리보기에 위험요인과 개선대책 표가 있습니다. 아래에 검토, 한글 저장, DocLang 저장, 인쇄 버튼이 있습니다. 가상의 현장으로 채운 작성 예시입니다.](./docs/assets/viewer-tbm.png)](./docs/assets/viewer-tbm.png)
-
-1. 왼쪽에 **오늘의 작업**, **현장명**, **TBM 일시**, **진행자**, **작업 인원**을 적으면 오른쪽 양식에 바로 표시됩니다.
-2. **위험요인 추가**로 항목을 늘리고, 항목마다 위험요인·위험성 수준 결정 결과·개선대책·이행 결과를 함께 적습니다. 양식에는 한 줄로 묶여 나옵니다.
-3. 참석자는 성명만 적습니다. 서명란은 비어 있고, 인쇄한 뒤 자필로 받습니다. 결재자 성명을 적어도 서명한 것으로 처리하지 않습니다.
-4. **검토**를 누르면 빠진 항목과 확인할 항목이 **검토 결과**에 나옵니다.
-5. **한글 저장 (.hwpx)**, **DocLang 저장 (.dclx)**, **인쇄 / PDF 저장** 중 필요한 것을 누릅니다. 파일을 저장하면 파일의 위험요인·참석자·결재선 표가 화면과 같은지 대조한 결과도 **검토 결과**에 나옵니다.
-
-**작성 예시**를 누르면 가상의 현장으로 채운 예시가 열립니다. 예시는 내 회의록과 따로 두고 저장하지 않습니다. 다른 문서와 같은 입력 폼으로 쓰려면 화면 위의 **공통 입력 폼으로 열기**를 누르세요. 공통 입력 폼의 문서 화면에도 **DocLang 저장**이 있습니다.
-
-**문서 출력 형식**은 `generate_safety_document`의 `format`으로 고릅니다.
+`generate_safety_document`의 `format`으로 고릅니다.
 
 | 값 | 저장하는 파일 | 응답 |
 | --- | --- | --- |
@@ -188,25 +186,23 @@ AI 비서에 연결하려면 위 설정에서 `command`를 `node`로 바꾸고 `
 TBM 초안에는 위험요인을 행 목록으로 넣을 수 있습니다. 행 목록은 화면, 한글 파일, DocLang 파일에 같은 순서의 표로 들어갑니다.
 
 ```sh
-node build/cli.js call generate_safety_document \
+npx -y agent-safety-oss call generate_safety_document \
   --docId daily_tbm --format md --useProfile false \
   --draft '{"todayWork":"A동 4층 거푸집 해체","tbmRows":[{"hazard":"해체 자재 낙하","riskDecision":"","improvement":"해체 구역 아래 통행로 변경 검토","result":""}],"attendees":["홍길동",""]}'
 ```
 
 이전처럼 위험요인·위험성 수준·개선대책을 칸마다 글로 적어도 됩니다. 세 칸의 줄 수가 같으면 줄 순서대로 묶고, 다르면 묶지 않고 적은 글 그대로 실은 뒤 확인이 필요하다고 알립니다.
 
-</details>
-
 ## 착공 전 의무
 
-소스 빌드본에 연결한 AI 비서에게 다음과 같이 물어보세요.
+AI 비서에게 다음과 같이 물어보세요.
 
 > 한국농어촌공사가 발주한 45억 원 공사를 원도급으로 맡았고, 2027년 3월 2일 착공이야. 착공 전에 챙길 안전 의무를 법령·계약·발주처 기준으로 나눠 줘. 판정에 필요한 정보가 더 있으면 알려 줘.
 
 터미널에서는 공사금액을 원 단위로 넣고, 원도급은 `prime`, 하도급은 `sub`를 사용합니다.
 
 ```sh
-node build/cli.js call find_construction_start_duties \
+npx -y agent-safety-oss call find_construction_start_duties \
   --amount 4500000000 --position prime \
   --orderer krc --startDate 2027-03-02
 ```
@@ -248,13 +244,13 @@ node build/cli.js call find_construction_start_duties \
 > 산업안전보건법에서 하도급계약의 산업안전보건관리비 관련 조문이 어떻게 바뀌어? 항마다 시행일이 다르면 따로 알려 줘.
 
 ```sh
-node build/cli.js call get_safety_law_article --lawCode osha --ref '제72조'
-node build/cli.js call list_core_safety_laws
+npx -y agent-safety-oss call get_safety_law_article --lawCode osha --ref '제72조'
+npx -y agent-safety-oss call list_core_safety_laws
 ```
 
 첫 명령은 산업안전보건법(코드 `osha`)의 제72조 본문과 시행예정 개정을 보여 줍니다. 이 조문처럼 핵심 발췌에 없는 조문은 연결된 법령 자료에서도 찾습니다. 새로 생길 조문만 조회해도 예정 본문과 시행일을 확인할 수 있습니다. 두 번째 명령은 수록된 개정을 시행일순으로 보여 줍니다.
 
-**2026년 12월 15일 수록 자료에서 조회한 예시**입니다. 같은 조문이라도 부칙에서 시행일을 따로 정한 항이 있으므로 함께 확인하세요.
+**2026년 12월 17일 수록 자료에서 조회한 예시**입니다. 같은 조문이라도 부칙에서 시행일을 따로 정한 항이 있으므로 함께 확인하세요.
 
 | 수록된 시행일 | 산업안전보건법령에서 확인할 내용 |
 | --- | --- |
@@ -271,7 +267,7 @@ node build/cli.js call list_core_safety_laws
 ### 장비별 작업계획서 대상 조회
 
 ```sh
-node build/cli.js call find_work_plan_targets \
+npx -y agent-safety-oss call find_work_plan_targets \
   --equipment '["굴착기","타워크레인","현장 장비 A"]'
 ```
 
@@ -297,7 +293,7 @@ node build/cli.js call find_work_plan_targets \
 
 ## 공공 데이터 연결
 
-**기본 작성과 검토에는 키가 필요 없습니다.** 소스에 등록된 도구 중 <!-- INV:TOOLS_KEYLESS -->86<!-- /INV:TOOLS_KEYLESS -->개는 공공 API 키를 요구하지 않습니다. 온라인 조회 도구 <!-- INV:TOOLS_KEYREQ -->8<!-- /INV:TOOLS_KEYREQ -->개를 쓸 때는 키를 설정하세요.
+**기본 작성과 검토에는 키가 필요 없습니다.** 등록된 도구 중 <!-- INV:TOOLS_KEYLESS -->86<!-- /INV:TOOLS_KEYLESS -->개는 공공 API 키를 요구하지 않습니다. 온라인 조회 도구 <!-- INV:TOOLS_KEYREQ -->8<!-- /INV:TOOLS_KEYREQ -->개를 쓸 때는 키를 설정하세요.
 
 <details>
 <summary><strong>키 설정과 온라인 조회 도구 목록</strong></summary>
@@ -331,7 +327,7 @@ node build/cli.js call find_work_plan_targets \
 | 서식 | 한글·PDF·엑셀·Markdown <!-- INV:FORMS_TOTAL -->132<!-- /INV:FORMS_TOTAL -->건의 목록. 일부는 원본을 내려받을 링크로 제공 |
 | 핵심 법령·고시 | <!-- INV:LAW_BUNDLE_COUNT -->10<!-- /INV:LAW_BUNDLE_COUNT -->개에서 선별한 조문 <!-- INV:LAW_ARTICLES -->90<!-- /INV:LAW_ARTICLES -->개. 법령별로 수록 범위와 동기화 날짜가 다름 |
 | KOSHA Guide | 본문 <!-- INV:KOSHA_BODY -->1,040<!-- /INV:KOSHA_BODY -->건. 폐지된 자료도 포함하므로 사용 전 상태 확인 |
-| 작업과 근거의 연결 | 작업·위험요인·대책·법령·문서 등 <!-- INV:GRAPH_TOTAL -->5,880<!-- /INV:GRAPH_TOTAL -->개 항목과 <!-- INV:GRAPH_EDGES -->46,164<!-- /INV:GRAPH_EDGES -->개 연결 |
+| 작업과 근거의 연결 | 작업·위험요인·대책·법령·문서 등 <!-- INV:GRAPH_TOTAL -->5,923<!-- /INV:GRAPH_TOTAL -->개 항목과 <!-- INV:GRAPH_EDGES -->46,298<!-- /INV:GRAPH_EDGES -->개 연결 |
 
 재배포 조건에 따라 별도 자료를 받아야 하는 도구도 있습니다. 예를 들어 `search_sif_archive`를 쓰려면 원본 데이터를 따로 준비해야 합니다.
 
@@ -345,6 +341,21 @@ node build/cli.js call find_work_plan_targets \
 | 도구와 데이터 구조 | [아키텍처](./docs/ARCHITECTURE.md) · [작업과 근거의 연결](./docs/OPERATIONAL-ONTOLOGY.md) · [JSON-LD 작성법](./docs/JSONLD-AUTHORING-GUIDE.md) |
 | 다른 서비스에 엔진 연결 | [`createSafetyEngine`으로 서비스의 저장소 사용하기](./docs/HOST-STORAGE.md) |
 | 문제 신고와 기여 | [이슈](https://github.com/ratelworks/agent-safety-oss/issues) · [기여 방법](./CONTRIBUTING.md) · [보안 신고](./SECURITY.md) · [변경 기록](./CHANGELOG.md) |
+
+<details>
+<summary><strong>소스에서 실행하기</strong> · Git과 Node.js 필요</summary>
+
+```sh
+git clone https://github.com/ratelworks/agent-safety-oss.git
+cd agent-safety-oss
+npm ci
+npm run build
+node build/cli.js tools
+```
+
+화면을 열려면 `node build/cli.js viewer`를 실행합니다. AI 비서에 연결하려면 [AI 비서에 연결하기](#ai-비서에-연결하기)의 설정에서 `command`를 `node`로 바꾸고 `args`에는 빌드한 `build/cli.js`의 **절대 경로**와 `serve`를 순서대로 넣습니다. 아직 배포하지 않은 변경은 [변경 기록](./CHANGELOG.md)의 맨 위에 적습니다.
+
+</details>
 
 <details>
 <summary><strong>제공·개발과 수상 이력</strong></summary>

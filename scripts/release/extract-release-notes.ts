@@ -172,7 +172,7 @@ const body = `${sectionAbs}
 npx -y agent-safety-oss viewer   # 브라우저 입력 폼이 바로 열립니다
 \`\`\`
 
-Claude Desktop / Codex CLI 연결은 [README 의 "시작하기"](${REPO_URL}#시작하기)를 따라 하면 됩니다. \`npx\` 로 쓰고 있다면 다음 실행 때 자동으로 최신 버전을 받습니다. 전역 설치 사용자는:
+Claude Desktop / Codex CLI 연결은 [README 의 "AI 비서에 연결하기"](${REPO_URL}#ai-비서에-연결하기)를 따라 하면 됩니다. \`npx\` 로 쓰고 있다면 다음 실행 때 자동으로 최신 버전을 받습니다. 전역 설치 사용자는:
 
 \`\`\`bash
 npm install -g agent-safety-oss@latest

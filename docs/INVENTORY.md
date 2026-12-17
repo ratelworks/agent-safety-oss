@@ -2,7 +2,7 @@
 
 > **본 문서는 `npm run build` 시 `scripts/build/generate-inventory.ts` 가 자동 생성합니다. 수동 편집 금지** — drift 차단용.
 
-- 생성 시각: 2026-12-15T13:01:36+09:00
+- 생성 시각: 2026-12-17T19:14:48+09:00
 - 법령 데이터 최신 동기화: **2026-12-15**
 - 양식 인덱스 컴파일: 2026-04-29
 
@@ -34,16 +34,16 @@
 
 ## 2. 그래프 노드
 
-- 카테고리 1단계 노드 (직속 `.jsonld`): **4717**
-- 전체 노드 (재귀, KOSHA Guide 1,040건 포함): **5875**
-- 엣지 (주요 EDGE_FIELDS): **46144**
+- 카테고리 1단계 노드 (직속 `.jsonld`): **4765**
+- 전체 노드 (재귀, KOSHA Guide 1,040건 포함): **5923**
+- 엣지 (주요 EDGE_FIELDS): **46298**
 
 | 카테고리 | 1단계 | 재귀 (서브디렉토리 포함) |
 |---|---:|---:|
-| articles | 2441 | 2441 |
+| articles | 2473 | 2473 |
 | documents | 96 | 1136 |
-| chapters | 557 | 557 |
-| annexes | 327 | 327 |
+| chapters | 560 | 560 |
+| annexes | 335 | 335 |
 | kosha-media | 231 | 231 |
 | supplements | 227 | 227 |
 | acts | 160 | 160 |
@@ -55,9 +55,9 @@
 | controls | 50 | 50 |
 | conditions | 39 | 39 |
 | hazards | 38 | 38 |
+| applicabilities | 27 | 27 |
 | penalties | 27 | 27 |
 | events | 24 | 24 |
-| applicabilities | 22 | 22 |
 | entities | 19 | 19 |
 | interpretations | 19 | 19 |
 | work_types | 16 | 16 |
@@ -70,7 +70,7 @@
 | object_sets | 7 | 7 |
 | statistics | 3 | 3 |
 | kosha_guides | 2 | 2 |
-| **전체** | **4717** | **5875** |
+| **전체** | **4765** | **5923** |
 
 ## 3. KOSHA Guide 본문 / 메타
 

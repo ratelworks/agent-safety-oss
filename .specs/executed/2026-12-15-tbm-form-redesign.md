@@ -1,6 +1,6 @@
 ---
 spec_id: 2026-12-15-tbm-form-redesign
-status: in-progress  # 구현·시험 끝, 공개 저장소 반영 전
+status: executed
 created: 2026-12-15
 priority: P1
 ---
