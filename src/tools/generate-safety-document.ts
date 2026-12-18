@@ -17,6 +17,7 @@
 //   - LLM 추론이 아닌 그래프 탐색 결과
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { reviewSignalPlan } from "../lib/work-plan-signals.js";
 import { getNodeSync } from "../lib/graph-nodes-loader.js";
 import { saveDclx, saveHwpxFromDoclang, type HwpxExportResult } from "../lib/hwpx-export.js";
 import { z } from "zod";
@@ -1390,7 +1391,11 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
     },
   );
   // 확인이 필요한 것(결재선 이름 불일치 등)은 경고의 맨 앞에 — 응답에 싣는 항목 수가 제한돼도 빠지지 않게
+  const signals = reviewSignalPlan(doc, input.draft);
   const confirmNotices: ValidationIssue[] = [
+    ...(signals?.checks ?? []).filter(check => check.status !== "pass").map((check): ValidationIssue => ({
+      field: "signalReview", severity: "error", message: check.rule + " · " + check.reason,
+    })),
     ...approval.notices.map((notice): ValidationIssue => ({ field: `approvalChain.${notice.role}`, severity: "warning", message: notice.message })),
     ...tbm.notices.map((notice): ValidationIssue => ({ field: notice.field, severity: "warning", message: notice.message })),
   ];
@@ -1534,6 +1539,7 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
         kosha,
         legalArticles,
       },
+      ...(signals ? { signalReview: signals } : {}),
       validation: {
         errors: validation.summary.errors,
         warnings: validation.summary.warnings,

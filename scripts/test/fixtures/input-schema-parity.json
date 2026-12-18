@@ -3815,7 +3815,7 @@
     "draft": {
      "type": "unknown",
      "optional": true,
-     "description": "검토할 초안 본문. docId 에 따라 schema 가 다름 — risk_assessment: {metadata, hazards, controls, citations}, work_plan_excavation: {metadata, workConditions:{depthM}, preSurvey, plan, citations}."
+     "description": "검토할 초안 본문. docId 에 따라 schema 가 다름 — risk_assessment: {metadata, hazards, controls, citations}, work_plan_excavation: {metadata, workConditions:{depthM}, preSurvey, plan, citations}. 차량계·중량물 작업계획은 signalPlan(표시 문장), signalReview: {equipment,rolloverRisk,contactRisk,accessBlocked,posts:[{role:guide|signal|commander,stage,person,point:[동,북] 또는 location,method,candidate,issues}],issues}."
     },
     "scale": {
      "type": "object",

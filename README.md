@@ -279,6 +279,43 @@ npx -y agent-safety-oss call find_work_plan_targets \
 
 **모름을 대상 제외로 처리하지 마세요.** 굴착 깊이와 중량물 취급 등 장비명만으로 알 수 없는 작업 조건은 별도로 확인해야 합니다.
 
+### 신호와 유도 계획 검토
+
+차량계 건설기계, 차량계 하역운반기계, 중량물 취급 작업계획서를 작성할 때 `draft.signalPlan`에는 서식에 표시할 문장을, `draft.signalReview`에는 현장 조건과 단계별 배치 자료를 넣습니다. 다음은 굴착기 후진 유도 위치를 검토 중인 예입니다. 위치와 담당자가 확정되지 않아 보류됩니다.
+
+```json
+{
+  "docId": "work_plan_vehicle_construction",
+  "draft": {
+    "signalPlan": "후진 유도 · 북측 관측 지점 후보 · 무전 · 담당자 미지정",
+    "signalReview": {
+      "equipment": "굴착기",
+      "rolloverRisk": null,
+      "contactRisk": true,
+      "accessBlocked": false,
+      "posts": [
+        {
+          "stage": "후진",
+          "role": "guide",
+          "location": "북측 관측 지점",
+          "person": null,
+          "method": "무전",
+          "candidate": true,
+          "issues": ["운전자 시야 확인 전"]
+        }
+      ]
+    }
+  }
+}
+```
+
+- `rolloverRisk`, `contactRisk`, `accessBlocked`는 각각 전도·굴러떨어짐 위험, 접촉 위험, 위험구역 출입 차단 여부입니다. 미확인은 `null`로 두세요. 출입 차단 여부와 전도 위험은 따로 검토합니다.
+- `posts`에는 유도자(`guide`), 신호 담당(`signal`), 작업지휘자(`commander`)를 작업 단계별로 기록합니다. `location` 대신 현장 기준 좌표 `point: [동, 북]`를 쓸 수 있습니다. 좌표만으로 안전한 위치인지 판정하지 않습니다. 후보는 `candidate: true`, 현장에서 확인한 배치는 `false`로 표시합니다. `issues`에는 미해결 사항을 적습니다.
+- 하역운반 작업에서 지휘자가 직접 유도할 때는 해당 인원에 `directing: true`를 넣습니다. 다른 근로자의 접근이 불가능하거나 장비 한 대를 운전하고 주변 근로자가 없어 충돌 위험이 없는 경우 각각 `commanderException`에 `isolated` 또는 `singleNoWorkers`를 쓰고 `commanderReason`에 근거를 적습니다. 예외 여부는 사람이 확인합니다.
+- 항타·항발기의 조립·해체·변경·이동은 `pileSetup`, 양중기 사용은 `liftingEquipment`, 2인 이상 중량물 취급·운반은 `teamHandling`에 표시합니다. 고소작업대 이동 시 작업자 탑승 여부는 `occupiedTravel`, 짧은 구간과 최저 위치 여부는 `shortTravel`, `platformLowered`에 표시합니다.
+
+`generate_safety_document`와 `review_safety_document`의 `structuredContent.signalReview.checks`에서 미충족 사항과 추가 확인 사유를 볼 수 있습니다. `hold`는 보류, `reviewed`는 입력 항목 검토 완료입니다. 두 경우 모두 `approved`는 `false`입니다. 배치 위치 등 현장 대조 항목과 근거 조문이 있는 판단을 구별하고 실제 장비·작업자·현장 기록을 확인하세요. 근거는 [산업안전보건기준에 관한 규칙 제39조·제40조, 제146조, 제171조·제172조, 제186조, 제199조·제200조](https://www.law.go.kr/법령/산업안전보건기준에관한규칙)입니다.
+
 ## 결재 전 확인할 사항
 
 - **내용과 서식**　`review_safety_document`로 필수 항목을 확인하고 현장 기록, 참석자, 서명, 증빙과 대조합니다. 한글 파일은 제출처가 요구하는 칸 배치와 일치하는지 확인하세요.

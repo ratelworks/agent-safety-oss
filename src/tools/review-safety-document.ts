@@ -1,3 +1,4 @@
+import { reviewSignalPlan } from "../lib/work-plan-signals.js";
 import { z } from "zod";
 import type { ToolDefinition, McpToolResult } from "../lib/types.js";
 import { EvidenceItemSchema } from "../evidence/evidence.schema.js";
@@ -368,7 +369,7 @@ const inputSchema = z.object({
     .unknown()
     .optional()
     .describe(
-      "검토할 초안 본문. docId 에 따라 schema 가 다름 — risk_assessment: {metadata, hazards, controls, citations}, work_plan_excavation: {metadata, workConditions:{depthM}, preSurvey, plan, citations}.",
+      "검토할 초안 본문. docId 에 따라 schema 가 다름 — risk_assessment: {metadata, hazards, controls, citations}, work_plan_excavation: {metadata, workConditions:{depthM}, preSurvey, plan, citations}. 차량계·중량물 작업계획은 signalPlan(표시 문장), signalReview: {equipment,rolloverRisk,contactRisk,accessBlocked,posts:[{role:guide|signal|commander,stage,person,point:[동,북] 또는 location,method,candidate,issues}],issues}.",
     ),
   scale: ScaleSchema,
 });
@@ -657,6 +658,9 @@ function buildNextActions(
       "get_risk_assessment_schema({type: 'ongoing', kras_method: 'construction_continuous'}) — 표준 양식의 모든 필수 필드 재확인",
     );
   }
+  if (checks.some(c => c.rule.startsWith("신호·유도 ") && c.status !== "pass")) {
+    actions.push("작업 단계별 신호·유도 계획에서 출입 통제, 담당자, 위치, 시야와 신호방법을 확인하고 다시 검토하세요.");
+  }
   const hasOnlyPpe = checks.some(
     (c) => c.rule.includes("ERIC-PP") && c.status === "warn",
   );
@@ -943,6 +947,14 @@ async function handler(rawInput: unknown): Promise<McpToolResult> {
       applicability: result.applicability,
     };
 
+    if (result.node) {
+      const signals = reviewSignalPlan(result.node, draftRaw);
+      if (signals) {
+        checks.push(...signals.checks);
+        extraPayload.signalReview = signals;
+      }
+    }
+
     // 결재선 정합성 — 문서별 필수 결재 역할만 검토
     const chain = draftRaw["approvalChain"] as
       | Array<{ role?: string; name?: string; signed?: boolean; date?: string }>
@@ -1083,7 +1095,7 @@ export const reviewSafetyDocumentTool: ToolDefinition = {
   name: "review_safety_document",
   title: "안전관리 법정문서 초안 검토 (감독관 시각의 사전 점검)",
   description:
-    "안전관리자/현장소장이 작성한 법정문서 초안(draft)을 점검. 모든 docId 가 L0(그래프 노드 존재) + L1(requiredFields·reviewRules·결재선 정합성·본문 인라인 법령 환각 스캔) 자동 검수 대상. **L2 풍부 의미 검수는 risk_assessment(§6 근로자 참여·ERIC-PP 우선순위·시나리오·인용 ref 실존)** 와 **work_plan_excavation(§38 ② notifiedToWorkers)** 만 명시 구현, 그 외 docId 의 L2 깊이는 그래프 노드 reviewRules 보강에 따라 점진 확대. scale.workforce/constructionValue/industry 입력 시 50인·50억 면제·의무 자동 안내. 환각 ref 발견 시 응답 첫 줄에 [HALLUCINATION_DETECTED] 마커 + isError:true 부착. 인용 법령 ref 는 npm 번들 6 본문(산안법/시행령/시행규칙/기준규칙/중처법/위험성평가 고시) + 중처법시행령 article 그래프 노드까지 7 출처와 양방향 대조로 검증.",
+    "안전관리자/현장소장이 작성한 법정문서 초안(draft)을 점검. 모든 docId 가 L0(그래프 노드 존재) + L1(requiredFields·reviewRules·결재선 정합성·본문 인라인 법령 환각 스캔) 자동 검수 대상. **L2 풍부 의미 검수는 risk_assessment(§6 근로자 참여·ERIC-PP 우선순위·시나리오·인용 ref 실존)** 와 **work_plan_excavation(§38 ② notifiedToWorkers)**, 차량계·중량물 신호 및 유도 계획에 적용, 그 외 docId 의 L2 깊이는 그래프 노드 reviewRules 보강에 따라 점진 확대. scale.workforce/constructionValue/industry 입력 시 50인·50억 면제·의무 자동 안내. 환각 ref 발견 시 응답 첫 줄에 [HALLUCINATION_DETECTED] 마커 + isError:true 부착. 인용 법령 ref 는 npm 번들 6 본문(산안법/시행령/시행규칙/기준규칙/중처법/위험성평가 고시) + 중처법시행령 article 그래프 노드까지 7 출처와 양방향 대조로 검증.",
   inputSchema,
   handler,
 };
