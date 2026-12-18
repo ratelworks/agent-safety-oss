@@ -26,12 +26,19 @@ if (process.argv[2]) {
     assert.equal(result.approved, false);
     assert.equal(result.signalReview.status, "hold");
     assert((await validateHwpx(result.bytes)).ok);
-    const xml = unzip(result.bytes).get("Contents/section0.xml")!.toString();
+    const parts = unzip(result.bytes);
+    const xml = parts.get("Contents/section0.xml")!.toString();
+    const header = parts.get("Contents/header.xml")!.toString();
+    for (const match of header.matchAll(/binaryItemIDRef="(image[0-9]+)"/g)) {
+      assert(index === 4 && match[1] === "image3");
+      assert(parts.has("BinData/image3.jpg"));
+    }
+    if (index === 4) assert.match(header, /binaryItemIDRef="image3"/);
     const text = xml.replace(/<[^>]+>/g, "").replace(/\s/g, "");
     assert.equal(xml.match(/<hp:tbl /g)?.length, TABLES[index]);
     assert.match(text, /시험&amp;현장/);
     assert.match(text, /작업안전점검표.*앞면.*뒷면/);
-    assert.doesNotMatch(text, /\uF0FE|경사\(1:1\)|○○|△△|태양광판넬|우수관거|철근다발|201803030404|약식/);
+    assert.doesNotMatch(text, /\uF0FE|경사\(1:1\)|○○|△△|태양광판넬|우수관거|철근다발|201803030404|후방카메라고장|노후와이어클립교체|교체필요|약식/);
     const rendered = await renderHwpxToSvg(result.bytes, { reflow: true });
     assert.deepEqual(rendered.warnings, []);
     assert(rendered.stats.images >= 2);

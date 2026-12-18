@@ -78,6 +78,7 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
   sec["hs:sec"]=selected;
   assert(all(selected,"hp:secPr").length===1,"구역 설정이 일치하지 않습니다.");
   const header: Node[] = parser.parse(files.get("Contents/header.xml")!.toString());
+  const fills=all(header,"hh:borderFill");
   const centered=all(header,"hh:paraPr").find(n=>attrs(all([n],"hh:align")[0]??{})?.["@_horizontal"]==="CENTER");
   assert(centered,"원본 가운데 정렬 양식을 찾을 수 없습니다.");
   const center=attrs(centered)["@_id"];
@@ -105,6 +106,11 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
   function cell(k:number,r:number,c:number) {
     const entry=cells(k,r)[c];
     assert(entry && !all([entry],"hp:tbl").length,`표 ${k}의 ${r}행 ${c}칸을 확인하세요.`);
+    // 견본 평면도·방법도는 일부 기종에서 그림 개체가 아니라 셀 배경이다.
+    const border=fills.find(b=>attrs(b)["@_id"]===attrs(entry)["@_borderFillIDRef"]);
+    if (border && all([border],"hc:imgBrush").length) {
+      border["hh:borderFill"]=child(border,"hh:borderFill").filter(b=>!("hc:fillBrush" in b));
+    }
     const content=child(entry,"hp:tc");
     const box=named(content,"hp:subList")[0];
     const size=attrs(named(content,"hp:cellSz")[0]);
@@ -123,12 +129,31 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
     if (png) selected.push(image(png,title,45200,37000),para([textNode("")],center));
     for (const line of body) selected.push(para([textNode(line)],"0"));
   }
+  // 점검 항목은 그대로 두고 견본의 적정·부적정 표시와 그에 딸린 조치 기록만 비운다.
+  function clearChecklist() {
+    const table=all(selected,"hp:tbl").find(t=>{
+      const first=named(child(t,"hp:tbl"),"hp:tr")[0];
+      return first && all([first],"hp:t").flatMap(n=>child(n,"hp:t"))
+        .map(t=>t["#text"]).join("").replace(/\s/g,"")==="구분점검항목적정부적정안전조치";
+    });
+    assert(table,"원본 작업안전 점검표를 찾지 못했습니다.");
+    const k=tables.indexOf(table);
+    for(let r=1;r<rows(k).length;r++){
+      const cols=cells(k,r).length;
+      if(cols===1) continue; // 펌프카의 작업 중 조치 구분 행
+      assert([4,5].includes(cols),"점검표의 판정 칸을 확인하세요.");
+      set(k,r,cols-3,"□");set(k,r,cols-2,"□");set(k,r,cols-1,"");
+    }
+  }
   function finish(title:string) {
     // 본문에서 제거한 견본 그림과 미리보기에도 예시 현장이 남아 있으면 안 된다.
     const section:string=builder.build(doc);
     assert(section.includes("작업안전") && !section.includes("붙임약식") && !section.includes("붙임 약식"),
       "정식 점검표와 약식 예시의 범위를 확인하세요.");
-    const used=new Set([...section.matchAll(/binaryItemIDRef="([^"]+)"/g)].map(m=>m[1]));
+    // 원본 점검표의 장비 설명 그림은 셀 배경일 수 있다. 머리말의 참조도 유지한다.
+    const styles:string=builder.build(header);
+    files.set("Contents/header.xml",Buffer.from(styles));
+    const used=new Set([...(section+styles).matchAll(/binaryItemIDRef="([^"]+)"/g)].map(m=>m[1]));
     for (let i=items.length-1;i>=0;i--) {
       const a=attrs(items[i]);
       if (a?.["@_href"]?.startsWith("BinData/") && !used.has(a["@_id"])) {
@@ -147,5 +172,5 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
       for(const part of child(t,"hp:t")) if(typeof part["#text"]==="string") part["#text"]=part["#text"].replace(pattern,replacement);
     }
   }
-  return { set,draw,rows,cells,append,finish,replace };
+  return { set,draw,rows,cells,append,finish,replace,clearChecklist };
 }

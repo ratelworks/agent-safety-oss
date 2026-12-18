@@ -183,7 +183,7 @@ export function openMoelMachineForms(archive:Buffer,convert:Convert) {
     sheet.replace(/경사\(\s*1\s*:\s*1\s*\)/g,"경사( 미확인 )");
     // 견본의 적정 표시와 여러 글자 모양으로 분할된 경사 예시를 지운다.
     sheet.replace(/^\s*1\s*:\s*1\s*$/g,NONE);
-    sheet.replace(/[\uF0FE\uF06F]/g,"□");
+    sheet.clearChecklist();
     equipmentFields(sheet,n,input);
     routeFields(sheet,n,k,input);
     const title=input.site+" · "+label;
