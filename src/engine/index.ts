@@ -38,3 +38,8 @@ export {
   type SafetyHumanRequirement,
   type SafetyHumanKind,
 } from "./tool-catalog.js";
+export {
+  MOEL_PLAN_SOURCE,
+  openMoelMachineForms,
+  type MachinePlanInput,
+} from "../lib/moel-machine-plan.js";

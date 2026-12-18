@@ -316,6 +316,30 @@ npx -y agent-safety-oss call find_work_plan_targets \
 
 `generate_safety_document`와 `review_safety_document`의 `structuredContent.signalReview.checks`에서 미충족 사항과 추가 확인 사유를 볼 수 있습니다. `hold`는 보류, `reviewed`는 입력 항목 검토 완료입니다. 두 경우 모두 `approved`는 `false`입니다. 배치 위치 등 현장 대조 항목과 근거 조문이 있는 판단을 구별하고 실제 장비·작업자·현장 기록을 확인하세요. 근거는 [산업안전보건기준에 관한 규칙 제39조·제40조, 제146조, 제171조·제172조, 제186조, 제199조·제200조](https://www.law.go.kr/법령/산업안전보건기준에관한규칙)입니다.
 
+#### 건설기계 10종 원본 서식에 작성하기
+
+[고용노동부 2025년 개정 자료의 붙임 2](https://www.moel.go.kr/policy/policydata/view.do?bbs_seq=20250500875) ZIP을 내려받아 그대로 사용합니다. 원본은 패키지에 포함하지 않습니다. 호출하는 쪽에서 `kordoc`의 HWP 5 보존 변환 함수를 넘깁니다.
+
+```ts
+import { readFile, writeFile } from "node:fs/promises";
+import { convertToHwpx } from "kordoc";
+import { openMoelMachineForms, type MachinePlanInput } from "agent-safety-oss/engine";
+
+async function writePlan(archivePath: string, input: MachinePlanInput, output: string) {
+  const fill = openMoelMachineForms(await readFile(archivePath), convertToHwpx);
+  const result = await fill(input);
+  await writeFile(output, result.bytes, { flag: "wx" });
+  return result.signalReview;
+}
+```
+
+`equipment`는 굴착기, 덤프트럭, 고소작업대(시저형은 “고소작업대”로 입력), 이동식 크레인(자주식), 콘크리트 펌프카, 콘크리트 믹서 트럭, 휠로더, 진동 롤러, 항타기, 지게차 중 하나입니다. `draft.signalReview.equipment`와 같아야 합니다. `site`, `date`, `model`, `maker`와 운행도 PNG(`route`)를 입력합니다. 고소작업대·크레인은 단면도, 롤러는 다짐 구간도 PNG(`section`)도 필요합니다. 기본 범례는 유도·신호·지휘 배치 순번과 파랑 운행선, 분홍 통제선, 갈색 작업반경을 사용합니다.
+
+`changes`는 표에 인쇄된 작업순서 번호별 작업·위험·대책입니다. 제원(`specs`)에는 단위와 적용 조건을 명시합니다. 앞뒤 점검표의 예시 체크는 비우며, 검토 근거(`attachments`)는 정식 서식 다음에 붙입니다. 원본 해시나 보존 변환이 맞지 않으면 중단합니다. 결과는 작업 승인 전 초안입니다. 적용 장비, 원본에 남은 일반 작업 절차, 도면과 현장 조건을 대조하고 실제 점검 및 결재를 거쳐야 합니다.
+
+실제 원본 검증은 `npx tsx scripts/test/test-moel-machine-plan.ts "붙임2.zip"`으로 실행합니다.
+
+
 ## 결재 전 확인할 사항
 
 - **내용과 서식**　`review_safety_document`로 필수 항목을 확인하고 현장 기록, 참석자, 서명, 증빙과 대조합니다. 한글 파일은 제출처가 요구하는 칸 배치와 일치하는지 확인하세요.
