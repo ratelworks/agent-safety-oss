@@ -3594,11 +3594,26 @@
      "default": [],
      "itemsType": "object"
     },
+    "signedForms": {
+     "type": "array",
+     "optional": true,
+     "itemsType": "object"
+    },
+    "uploads": {
+     "type": "array",
+     "optional": true,
+     "description": "원본 파일. 증빙의 첨부는 내용의 SHA-256으로 연결",
+     "itemsType": "object"
+    },
     "reviews": {
      "type": "array",
      "optional": true,
      "default": [],
      "itemsType": "object"
+    },
+    "bundle": {
+     "type": "object",
+     "optional": true
     }
    },
    "required": [

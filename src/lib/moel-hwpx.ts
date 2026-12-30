@@ -56,7 +56,30 @@ function picture(id: string, index: number, w: number, h: number, label: string)
   ]);
 }
 
+// JPEG는 압축 영상을 풀지 않고 프레임 머리말에서 크기만 읽는다.
+function photoSize(data:Buffer, allowJpeg:boolean){
+  if(allowJpeg && data.readUInt16BE(0)===0xffd8){
+    let p=2;
+    while(p+9<data.length && data[p]===255){
+      while(data[p]===255) p++;
+      const marker=data[p++];
+      if(marker===0xda || marker===0xd9) break;
+      const length=data.readUInt16BE(p);
+      if(length<2 || p+length>data.length) break;
+      if([0xc0,0xc1,0xc2,0xc3].includes(marker) && length>=8) return {w:data.readUInt16BE(p+5),h:data.readUInt16BE(p+3),ext:'jpeg'};
+      p+=length;
+    }
+    throw new Error('간담회 사진의 JPEG 크기를 읽을 수 없습니다.');
+  }
+  assert(Buffer.isBuffer(data) && data.length>32 && data.subarray(0,8).toString("hex")==="89504e470d0a1a0a" &&
+    data.toString("ascii",12,16)==="IHDR", "도면은 PNG로 입력하세요.");
+  return {w:data.readUInt32BE(16),h:data.readUInt32BE(20),ext:'png'};
+}
+
 export function openMachineForm(bytes: Uint8Array, count: number, from: number, until: number) {
+  return openTableForm(bytes,count,from,until);
+}
+export function openTableForm(bytes: Uint8Array, count: number, from: number, until: number, annex?:number) {
   const files = unzip(Buffer.from(bytes));
   const parser = new XMLParser(OPTIONS);
   const builder = new XMLBuilder(OPTIONS);
@@ -85,17 +108,15 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
   let number=0;
   const images = new Map<Buffer,string>();
   function image(png:Buffer,label:string,maxW:number,maxH:number) {
-    assert(Buffer.isBuffer(png) && png.length>32 && png.subarray(0,8).toString("hex")==="89504e470d0a1a0a" &&
-      png.toString("ascii",12,16)==="IHDR", "도면은 PNG로 입력하세요.");
-    const w=png.readUInt32BE(16), h=png.readUInt32BE(20);
+    const {w,h,ext}=photoSize(png,!!annex);
     assert(w>0 && h>0 && w*h<=40000000 && maxW>0 && maxH>0,"도면 크기를 확인하세요.");
     const scale=Math.min(maxW/w,maxH/h);
     number++;
     let id=images.get(png);
     if (!id) {
       id="planImage"+number;
-      const href="BinData/"+id+".png";
-      items.push(node("opf:item",{id,href,"media-type":"image/png",isEmbeded:"1"}));
+      const href="BinData/"+id+"."+ext;
+      items.push(node("opf:item",{id,href,"media-type":"image/"+ext,isEmbeded:"1"}));
       files.set(href,png);
       images.set(png,id);
     }
@@ -118,7 +139,7 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
   }
   function set(k:number,r:number,c:number,...values:string[]) {
     const {box}=cell(k,r,c);
-    box["hp:subList"]=values.map(s=>para([textNode(s)],center));
+    box["hp:subList"]=values.map(s=>para([textNode(s)],center,false,annex===4?"1":"2"));
   }
   function draw(k:number,r:number,c:number,png:Buffer,label:string) {
     const {box,width,height}=cell(k,r,c);
@@ -148,7 +169,8 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
   function finish(title:string) {
     // 본문에서 제거한 견본 그림과 미리보기에도 예시 현장이 남아 있으면 안 된다.
     const section:string=builder.build(doc);
-    assert(section.includes("작업안전") && !section.includes("붙임약식") && !section.includes("붙임 약식"),
+    if(annex) assert(all(selected,'hp:t').flatMap(t=>child(t,'hp:t')).map(t=>t['#text']).join('').includes('제'+annex+'호서식'),'별지 번호가 다릅니다.');
+    else assert(section.includes("작업안전") && !section.includes("붙임약식") && !section.includes("붙임 약식"),
       "정식 점검표와 약식 예시의 범위를 확인하세요.");
     // 원본 점검표의 장비 설명 그림은 셀 배경일 수 있다. 머리말의 참조도 유지한다.
     const styles:string=builder.build(header);
@@ -164,7 +186,7 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
     files.set(SECTION,Buffer.from(section));
     files.set(MANIFEST,Buffer.from(builder.build(manifest)));
     files.delete("Preview/PrvImage.png");
-    files.set("Preview/PrvText.txt",Buffer.from(title+" · 현장 확인 전 작업 보류"));
+    files.set("Preview/PrvText.txt",Buffer.from(title+(annex?" · 대조 및 서명 전 초안":" · 현장 확인 전 작업 보류")));
     return zip([...files].map(([name,data])=>({name,data,store:name==="mimetype"})));
   }
   function replace(pattern:RegExp,replacement:string) {
@@ -172,5 +194,16 @@ export function openMachineForm(bytes: Uint8Array, count: number, from: number, 
       for(const part of child(t,"hp:t")) if(typeof part["#text"]==="string") part["#text"]=part["#text"].replace(pattern,replacement);
     }
   }
-  return { set,draw,rows,cells,append,finish,replace,clearChecklist };
+  // 제1호 2·3쪽을 방문별로 붙인다. 첫 방문의 내용을 입력하기 전에 빈 쪽을 복사한다.
+  function visitPages(count:number){
+    assert(annex===1 && count<=10 && selected.length===3);
+    for(let i=1;i<count;i++){
+      const pages=structuredClone(original.slice(1,3));
+      const copies=all(pages,'hp:tbl');
+      copies.forEach((table,j)=>{ attrs(table)['@_id']=String(185000000+i*3+j); });
+      tables.push(...copies);
+      selected.push(...pages);
+    }
+  }
+  return { set,draw,rows,cells,append,finish,replace,clearChecklist,visitPages };
 }

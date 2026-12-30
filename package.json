@@ -44,7 +44,7 @@
     "watch": "tsc --watch",
     "start": "node build/index.js",
     "test": "npm run test:assessment && npm run test:standard-bridge && npm run check:essence && npm run check:lightweight && npm run mcp:test:doclang && npm run mcp:test:dclx && npm run mcp:test:official-forms && npm run mcp:test:input-parity && npm run mcp:test:law-freshness && npm run mcp:test:a2ui-schema && npm run mcp:test:eras && npm run mcp:test:viewer-security && npm run mcp:test:hwpx && npm run mcp:test:tbm && npm run mcp:test:trust && npm run mcp:test:host-storage && npm run mcp:test:local-storage && npm run docs:check && npm run mcp:test:smoke",
-    "test:assessment": "tsx scripts/test/test-level.ts && tsx scripts/test/test-prevention.ts && tsx scripts/test/test-assessment.ts",
+    "test:assessment": "tsx scripts/test/test-level.ts && tsx scripts/test/test-prevention.ts && tsx scripts/test/test-assessment.ts && tsx scripts/test/test-assessment-bundle.ts",
     "test:standard-bridge": "node --test tests/standard-bridge.test.mjs",
     "docs:sync": "tsx scripts/build/sync-docs.ts",
     "docs:check": "tsx scripts/build/sync-docs.ts --check",

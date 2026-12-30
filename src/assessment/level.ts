@@ -1,3 +1,4 @@
+import { REQUIREMENTS } from './requirements.js';
 import { LEVEL_EDITION, LEVEL_ITEMS } from "./level-rubric.js";
 import type { Evidence, Review } from "./model.js";
 
@@ -16,9 +17,16 @@ function createSheet(scope: Criterion["scope"]) {
   return entries;
 }
 
-function summarize(entries: Map<string, Entry>) {
+type Proofs = Map<string,string|undefined>;
+function covered(entry:Entry, ids:string[], proofs:Proofs){
+  return REQUIREMENTS.filter(r=>r.code===entry.criterion.code && ids.some(id=>entry.candidates.get(id) && proofs.get(id)===r.id));
+}
+function summarize(entries: Map<string, Entry>, proofs:Proofs) {
   const items = Array.from(entries.values(), ({ criterion, candidates, review }) => ({
     ...criterion,
+    requirements: REQUIREMENTS.filter(r=>r.code===criterion.code).map(r=>({
+      ...r, confirmedIds:[...candidates.keys()].filter(id=>candidates.get(id) && proofs.get(id)===r.id),
+    })),
     evidenceIds: [...candidates.keys()],
     verifiedEvidenceIds: [...candidates.keys()].filter(id => candidates.get(id)),
     reviewedEvidenceIds: review ? [...review.evidenceIds] : [],
@@ -48,6 +56,7 @@ function summarize(entries: Map<string, Entry>) {
 export function evaluateLevel(
   year: number, siteIds: string[], evidence: Evidence[], reviews: Review[],
   period: { from: string; to: string } = { from: `${year}-01-01`, to: `${year}-12-31` },
+  proofs?: Proofs,
 ) {
   if (period.from > period.to) throw new Error("수준평가 기간의 시작일이 종료일보다 늦습니다.");
   const hq = createSheet("HQ");
@@ -70,6 +79,8 @@ export function evaluateLevel(
     for (const item of LEVEL_ITEMS) {
       if (item.candidateKinds.includes(record.kind) && (item.scope === "HQ" || site)) linked.add(item.code);
     }
+    const selected=REQUIREMENTS.find(r=>r.id===(proofs?.get(record.id) ?? record.document));
+    if(selected) linked.add(selected.code);
     for (const code of linked) {
       const criterion = BY_CODE.get(code);
       if (!criterion) throw new Error(`알 수 없는 수준평가 항목입니다. ${code}`);
@@ -78,7 +89,7 @@ export function evaluateLevel(
       }
       // 선택하지 않은 현장의 실적도 본사 항목에서는 근거로 검토할 수 있다.
       const entry = (criterion.scope === "HQ" ? hq : site)?.get(code);
-      if (entry && !outside) entry.candidates.set(record.id, record.verified && record.refs.length > 0);
+      if (entry && !outside) entry.candidates.set(record.id, record.verified && (proofs ? selected?.code===code && !!proofs.get(record.id) : record.refs.length > 0));
     }
   }
 
@@ -98,12 +109,15 @@ export function evaluateLevel(
       if (!entry.candidates.has(id)) throw new Error(`${id}는 해당 본사 또는 현장의 ${item}에 연결된 증빙이 아닙니다.`);
       if (points > 0 && !entry.candidates.get(id)) throw new Error(`${id}는 원본 확인을 마치지 않은 증빙입니다.`);
     }
+    if(proofs && points>covered(entry,evidenceIds,proofs).reduce((n,r)=>n+r.points,0)){
+      throw new Error(item+'의 세부 증빙별 배점을 초과합니다.');
+    }
     entry.review = review;
   }
   return {
     year, period: { from: period.from, to: period.to }, edition: LEVEL_EDITION,
     basis: "시공자 본사·현장 안전관리 수준평가 배점표에 따른 자기평가입니다. 담당자가 채점한 항목만 합산하며 공식 평가 점수는 별도로 확인해야 합니다.",
-    hq: summarize(hq),
-    sites: Array.from(sites, ([siteId, entries]) => ({ siteId, ...summarize(entries) })),
+    hq: summarize(hq,proofs ?? new Map()),
+    sites: Array.from(sites, ([siteId, entries]) => ({ siteId, ...summarize(entries,proofs ?? new Map()) })),
   };
 }

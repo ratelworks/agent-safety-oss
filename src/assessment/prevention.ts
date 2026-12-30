@@ -92,35 +92,38 @@ function formsFor(
   const health = field === false || profile.healthRequired === false ? false
     : field === true ? applies(profile.healthRequired) : null;
   const applicability = [active, field, health, active];
+  const h=profile.header ?? {};
   const header = {
-    company: null, corporateNumber: null, businessNumber: null, representative: null,
-    insuranceNumber: null, address: null, rank: profile.rank && profile.rank <= 1000 ? profile.rank : null,
-    author: null, phone: null, signedOn: null, signature: null,
+    company:h['사업장명']??null, corporateNumber:h['법인등록번호']??null, businessNumber:h['사업자등록번호']??null, representative:h['대표자']??null,
+    insuranceNumber:h['사업장관리번호']??null, address:h['주소']??null, rank: profile.rank && profile.rank <= 1000 ? profile.rank : null,
+    author:h['작성자 소속과 성명']??null, phone:h['작성자 전화번호']??null, signedOn:h['작성일']??null, signature: null,
   };
-  const site = { siteName: null, siteInsuranceNumber: null, contractAmountWithVat: null };
+  const site = (e:Evidence)=>({ siteName:e.fields?.['현장명']??null, siteInsuranceNumber:e.fields?.['사업개시번호']??null, contractAmountWithVat:e.fields?.['공사금액(VAT 포함)']??null });
+  const yn=(e:Evidence,k:string)=>e.fields?.[k]?e.fields[k]==='이행':null;
   const visitsRows = visits.map((e, i) => ({
-    sequence: i + 1, evidenceIds: [e.id], ...site, siteId: e.siteId, date: e.date,
-    time: null, address: null, summary: e.title, ...e.visit,
-    tbmImplemented: null, recurrencePreventionImplemented: null, nearMissReportingImplemented: null,
-    emergencyPlanImplemented: null, inspectionAttendees: null,
+    sequence: i + 1, evidenceIds: [e.id], ...site(e), siteId: e.siteId, date: e.date,
+    time:e.fields?.['방문 시각']??null, address:e.fields?.['소재지']??null, summary: e.title, ...e.visit,
+    tbmImplemented:yn(e,'작업 전 안전회의'), recurrencePreventionImplemented:yn(e,'재발방지대책'), nearMissReportingImplemented:yn(e,'아차사고 신고제도'),
+    emergencyPlanImplemented:yn(e,'비상조치계획'), inspectionAttendees:e.fields?.['점검 참석자']??null,
   }));
   return FORM_SOURCES.map((source, i) => {
     const kind = STAFF_TYPES[i - 1];
     const applicable = applicability[i];
     const members = applicable === false ? [] : people[kind] ?? [];
     const rows = applicable === false ? [] : i === 0 ? visitsRows : members.map(({ staff, records }, n) => {
+      const f=records[0].fields ?? {};
       const base = {
         sequence: n + 1, evidenceIds: ids(records), personId: staff.personId,
-        name: null, regular: staff.regular, workingDays: null,
+        name:f['성명']??null, regular: staff.regular, workingDays: f['근무일수']??null,
       };
       if (kind === 'hqStaff') return {
-        ...base, birthDate: null, position: null, departmentStart: null,
-        qualified: staff.qualified, qualification: null, executive: staff.executive,
+        ...base, birthDate:f['생년월일']??null, position:f['직급']??null, departmentStart:f['부서 발령일']??null,
+        qualified: staff.qualified, qualification:f['자격명']??null, executive: staff.executive,
       };
       return {
-        ...base, gender: null,
+        ...base, gender:f['성별']??null,
         appointments: records.map(e => ({
-          ...site, siteId: e.siteId, evidenceId: e.id, appointedOn: null, endedOn: null,
+          ...site(e), siteId: e.siteId, evidenceId: e.id, appointedOn:e.fields?.['선임일']??null, endedOn:e.fields?.['종료일']??null, workingDays:e.fields?.['근무일수']??null,
         })),
       };
     });
@@ -135,7 +138,7 @@ function formsFor(
       }),
       ...(kind === 'hqStaff' ? {
         qualifiedCount: members.filter(p => p.staff.qualified).length,
-        organization: organizationIds.length && members.length >= 2 ? true : null, departmentName: null,
+        organization: organizationIds.length && members.length >= 2 ? true : null, departmentName:org[0]?.fields?.['부서명']??null,
       } : {}),
     };
   });
