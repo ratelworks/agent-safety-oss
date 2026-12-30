@@ -1,0 +1,27 @@
+{
+  "@context": "../../context.jsonld",
+  "@id": "safety:capability/assess_safety_evidence",
+  "@type": [
+    "safety:Capability",
+    "prov:Plan"
+  ],
+  "rdfs:label": [
+    {
+      "@value": "공통 증빙으로 안전관리 수준과 산업재해예방활동 실적 검토",
+      "@language": "ko"
+    },
+    {
+      "@value": "Assess shared construction safety evidence",
+      "@language": "en"
+    }
+  ],
+  "description": "시공자의 본사와 현장 안전관리 수준 자기평가, 사업주 산업재해예방활동 실적 추정 및 서식 준비에 같은 증빙을 연결한다.",
+  "toolName": "assess_safety_evidence",
+  "category": "safety_doc",
+  "inputSchema": "safety:schema/input/assess_safety_evidence",
+  "maps_to_action": "safety:action/assess_safety_evidence",
+  "_meta": {
+    "created": "2026-12-30",
+    "creator": "safety:agent/ratelworks"
+  }
+}

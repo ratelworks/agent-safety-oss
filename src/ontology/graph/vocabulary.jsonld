@@ -3137,6 +3137,15 @@
       "safety:implementedByTool": "export_drafted_document"
     },
     {
+      "@id": "https://safety.ratelworks.org/ontology/v1/action/assess_safety_evidence",
+      "rdfs:isDefinedBy": {
+        "@id": "https://safety.ratelworks.org/ontology/v1/vocabulary"
+      },
+      "@type": "owl:NamedIndividual",
+      "rdfs:label": "assess_safety_evidence 동작",
+      "safety:implementedByTool": "assess_safety_evidence"
+    },
+    {
       "@id": "https://safety.ratelworks.org/ontology/v1/action/find_construction_start_duties",
       "rdfs:isDefinedBy": {
         "@id": "https://safety.ratelworks.org/ontology/v1/vocabulary"
@@ -3891,6 +3900,15 @@
       "@type": "owl:NamedIndividual",
       "rdfs:label": "field_safety_briefing 입력 형식",
       "safety:describesInputOfTool": "field_safety_briefing"
+    },
+    {
+      "@id": "https://safety.ratelworks.org/ontology/v1/schema/input/assess_safety_evidence",
+      "rdfs:isDefinedBy": {
+        "@id": "https://safety.ratelworks.org/ontology/v1/vocabulary"
+      },
+      "@type": "owl:NamedIndividual",
+      "rdfs:label": "assess_safety_evidence 입력 형식",
+      "safety:describesInputOfTool": "assess_safety_evidence"
     },
     {
       "@id": "https://safety.ratelworks.org/ontology/v1/schema/input/find_construction_start_duties",

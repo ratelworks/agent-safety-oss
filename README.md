@@ -168,7 +168,7 @@ npx -y agent-safety-oss call generate_safety_document \
 | 한글 저장 | 산업재해조사표는 공식 서식에 입력, 그 밖의 문서는 본문 기반 HWPX |
 | [착공 전 의무](#착공-전-의무)와 [장비별 작업계획서 대상](#장비별-작업계획서-대상-조회) 조회 | 도구 두 개 추가 |
 | 수록 조문의 시행예정 개정 | 시행일과 변경 내용 표시 |
-| 등록 도구 | 92개에서 <!-- INV:TOOLS_TOTAL -->94<!-- /INV:TOOLS_TOTAL -->개로 |
+| 등록 도구 | 92개에서 <!-- INV:TOOLS_TOTAL -->95<!-- /INV:TOOLS_TOTAL -->개로 |
 
 ### 문서 출력 형식
 
@@ -192,6 +192,10 @@ npx -y agent-safety-oss call generate_safety_document \
 ```
 
 이전처럼 위험요인·위험성 수준·개선대책을 칸마다 글로 적어도 됩니다. 세 칸의 줄 수가 같으면 줄 순서대로 묶고, 다르면 묶지 않고 적은 글 그대로 실은 뒤 확인이 필요하다고 알립니다.
+
+## 시공자 안전평가 준비
+
+[공통 증빙으로 두 평가 준비하기](docs/assessments.md)에서 대표이사 현장 방문 한 건을 국토부 안전관리 수준평가와 고용노동부 산업재해예방활동 실적평가에 함께 쓰는 방법을 확인하세요. MCP·CLI 도구 이름은 `assess_safety_evidence`입니다.
 
 ## 착공 전 의무
 
@@ -354,7 +358,7 @@ async function writePlan(archivePath: string, input: MachinePlanInput, output: s
 
 ## 공공 데이터 연결
 
-**기본 작성과 검토에는 키가 필요 없습니다.** 등록된 도구 중 <!-- INV:TOOLS_KEYLESS -->86<!-- /INV:TOOLS_KEYLESS -->개는 공공 API 키를 요구하지 않습니다. 온라인 조회 도구 <!-- INV:TOOLS_KEYREQ -->8<!-- /INV:TOOLS_KEYREQ -->개를 쓸 때는 키를 설정하세요.
+**기본 작성과 검토에는 키가 필요 없습니다.** 등록된 도구 중 <!-- INV:TOOLS_KEYLESS -->87<!-- /INV:TOOLS_KEYLESS -->개는 공공 API 키를 요구하지 않습니다. 온라인 조회 도구 <!-- INV:TOOLS_KEYREQ -->8<!-- /INV:TOOLS_KEYREQ -->개를 쓸 때는 키를 설정하세요.
 
 <details>
 <summary><strong>키 설정과 온라인 조회 도구 목록</strong></summary>
@@ -388,7 +392,7 @@ async function writePlan(archivePath: string, input: MachinePlanInput, output: s
 | 서식 | 한글·PDF·엑셀·Markdown <!-- INV:FORMS_TOTAL -->132<!-- /INV:FORMS_TOTAL -->건의 목록. 일부는 원본을 내려받을 링크로 제공 |
 | 핵심 법령·고시 | <!-- INV:LAW_BUNDLE_COUNT -->10<!-- /INV:LAW_BUNDLE_COUNT -->개에서 선별한 조문 <!-- INV:LAW_ARTICLES -->90<!-- /INV:LAW_ARTICLES -->개. 법령별로 수록 범위와 동기화 날짜가 다름 |
 | KOSHA Guide | 본문 <!-- INV:KOSHA_BODY -->1,040<!-- /INV:KOSHA_BODY -->건. 폐지된 자료도 포함하므로 사용 전 상태 확인 |
-| 작업과 근거의 연결 | 작업·위험요인·대책·법령·문서 등 <!-- INV:GRAPH_TOTAL -->5,923<!-- /INV:GRAPH_TOTAL -->개 항목과 <!-- INV:GRAPH_EDGES -->46,298<!-- /INV:GRAPH_EDGES -->개 연결 |
+| 작업과 근거의 연결 | 작업·위험요인·대책·법령·문서 등 <!-- INV:GRAPH_TOTAL -->5,924<!-- /INV:GRAPH_TOTAL -->개 항목과 <!-- INV:GRAPH_EDGES -->46,298<!-- /INV:GRAPH_EDGES -->개 연결 |
 
 재배포 조건에 따라 별도 자료를 받아야 하는 도구도 있습니다. 예를 들어 `search_sif_archive`를 쓰려면 원본 데이터를 따로 준비해야 합니다.
 

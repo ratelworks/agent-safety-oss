@@ -1,5 +1,5 @@
 {
- "toolCount": 94,
+ "toolCount": 95,
  "toolNames": [
   "search_accident_cases",
   "get_accident_case_attachments",
@@ -29,6 +29,7 @@
   "get_risk_assessment_schema",
   "get_work_plan_schema",
   "find_work_plan_targets",
+  "assess_safety_evidence",
   "find_construction_start_duties",
   "get_tbm_schema",
   "get_ops_schema",
@@ -867,6 +868,47 @@
    },
    "required": [
     "equipment"
+   ]
+  },
+  "assess_safety_evidence": {
+   "type": "object",
+   "properties": {
+    "levelPeriod": {
+     "type": "object",
+     "optional": true,
+     "description": "국토부 평가자료 대상 기간. 미지정 시 실적연도 안의 자료만 후보로 표시"
+    },
+    "year": {
+     "type": "number",
+     "optional": false,
+     "description": "실적이 발생한 해. 접수 연도와 구분"
+    },
+    "siteIds": {
+     "type": "array",
+     "optional": true,
+     "default": [],
+     "itemsType": "string"
+    },
+    "profile": {
+     "type": "object",
+     "optional": true,
+     "default": {}
+    },
+    "evidence": {
+     "type": "array",
+     "optional": true,
+     "default": [],
+     "itemsType": "object"
+    },
+    "reviews": {
+     "type": "array",
+     "optional": true,
+     "default": [],
+     "itemsType": "object"
+    }
+   },
+   "required": [
+    "year"
    ]
   },
   "find_construction_start_duties": {
@@ -3520,6 +3562,47 @@
    },
    "required": [
     "equipment"
+   ]
+  },
+  "assess_safety_evidence": {
+   "type": "object",
+   "properties": {
+    "levelPeriod": {
+     "type": "object",
+     "optional": true,
+     "description": "국토부 평가자료 대상 기간. 미지정 시 실적연도 안의 자료만 후보로 표시"
+    },
+    "year": {
+     "type": "number",
+     "optional": false,
+     "description": "실적이 발생한 해. 접수 연도와 구분"
+    },
+    "siteIds": {
+     "type": "array",
+     "optional": true,
+     "default": [],
+     "itemsType": "string"
+    },
+    "profile": {
+     "type": "object",
+     "optional": true,
+     "default": {}
+    },
+    "evidence": {
+     "type": "array",
+     "optional": true,
+     "default": [],
+     "itemsType": "object"
+    },
+    "reviews": {
+     "type": "array",
+     "optional": true,
+     "default": [],
+     "itemsType": "object"
+    }
+   },
+   "required": [
+    "year"
    ]
   },
   "find_construction_start_duties": {
@@ -6894,6 +6977,96 @@
    "fieldReq:equipment:objItems\t-equipment.0",
    "field:equipment:notArr\t-equipment",
    "fieldReq:equipment:notArr\t-equipment"
+  ],
+  "assess_safety_evidence": [
+   "undefined\t-",
+   "null\t-",
+   "array\t-",
+   "string\t-",
+   "empty\t-year",
+   "requiredOnly\t-year",
+   "all\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "unknownKey\t-,evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "aliasTopic\t-,year\t-year",
+   "missing:year\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "field:levelPeriod:null\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:null\t-levelPeriod,year",
+   "field:levelPeriod:emptyObj\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:emptyObj\t-levelPeriod.from,levelPeriod.to,year",
+   "field:levelPeriod:strRec\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:strRec\t-levelPeriod,levelPeriod.from,levelPeriod.to,year",
+   "field:levelPeriod:numRec\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:numRec\t-levelPeriod,levelPeriod.from,levelPeriod.to,year",
+   "field:levelPeriod:nested\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:nested\t-levelPeriod,levelPeriod.from,levelPeriod.to,year",
+   "field:levelPeriod:notObj\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:notObj\t-levelPeriod,year",
+   "field:levelPeriod:arr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:levelPeriod:arr\t-levelPeriod,year",
+   "field:year:null\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:null\t-year",
+   "field:year:neg\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:neg\t-year",
+   "field:year:zero\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:zero\t-year",
+   "field:year:frac\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:frac\t-year",
+   "field:year:huge\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:huge\t-year",
+   "field:year:numstr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:numstr\t-year",
+   "field:year:str\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:year:str\t-year",
+   "field:siteIds:null\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds,year",
+   "fieldReq:siteIds:null\t-siteIds,year",
+   "field:siteIds:emptyArr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,year",
+   "fieldReq:siteIds:emptyArr\t-year",
+   "field:siteIds:strItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,year",
+   "fieldReq:siteIds:strItems\t-year",
+   "field:siteIds:numItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,siteIds.1,year",
+   "fieldReq:siteIds:numItems\t-siteIds.0,siteIds.1,year",
+   "field:siteIds:objItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:siteIds:objItems\t-siteIds.0,year",
+   "field:siteIds:notArr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds,year",
+   "fieldReq:siteIds:notArr\t-siteIds,year",
+   "field:profile:null\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,profile,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:null\t-profile,year",
+   "field:profile:emptyObj\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:emptyObj\t-year",
+   "field:profile:strRec\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,profile,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:strRec\t-profile,year",
+   "field:profile:numRec\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,profile,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:numRec\t-profile,year",
+   "field:profile:nested\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,profile,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:nested\t-profile,year",
+   "field:profile:notObj\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,profile,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:notObj\t-profile,year",
+   "field:profile:arr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,profile,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:profile:arr\t-profile,year",
+   "field:evidence:null\t-evidence,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:evidence:null\t-evidence,year",
+   "field:evidence:emptyArr\t-levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:evidence:emptyArr\t-year",
+   "field:evidence:strItems\t-evidence.0,evidence.1,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:evidence:strItems\t-evidence.0,evidence.1,year",
+   "field:evidence:numItems\t-evidence.0,evidence.1,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:evidence:numItems\t-evidence.0,evidence.1,year",
+   "field:evidence:objItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:evidence:objItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,year",
+   "field:evidence:notArr\t-evidence,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:evidence:notArr\t-evidence,year",
+   "field:reviews:null\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews,siteIds.0,year",
+   "fieldReq:reviews:null\t-reviews,year",
+   "field:reviews:emptyArr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,siteIds.0,year",
+   "fieldReq:reviews:emptyArr\t-year",
+   "field:reviews:strItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0,reviews.1,siteIds.0,year",
+   "fieldReq:reviews:strItems\t-reviews.0,reviews.1,year",
+   "field:reviews:numItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0,reviews.1,siteIds.0,year",
+   "fieldReq:reviews:numItems\t-reviews.0,reviews.1,year",
+   "field:reviews:objItems\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,siteIds.0,year",
+   "fieldReq:reviews:objItems\t-reviews.0.evidenceIds,reviews.0.item,reviews.0.note,reviews.0.points,year",
+   "field:reviews:notArr\t-evidence.0.date,evidence.0.detail,evidence.0.id,evidence.0.kind,evidence.0.title,levelPeriod.from,levelPeriod.to,reviews,siteIds.0,year",
+   "fieldReq:reviews:notArr\t-reviews,year"
   ],
   "find_construction_start_duties": [
    "undefined\t-",

@@ -153,7 +153,7 @@ async function callOn(engine: Engine, strict: Strict, tool: string, input: unkno
 // ════════════════════════════════════════════════════════════════════
 const registered = TOOLS.map((t) => t.name);
 const traitNames = Object.keys(TOOL_TRAITS);
-check("등록 도구는 94개", registered.length === 94, String(registered.length));
+check("등록 도구는 95개", registered.length === 95, String(registered.length));
 check("특성 목록에 모든 등록 도구가 있음", registered.every((n) => traitNames.includes(n)), registered.filter((n) => !traitNames.includes(n)).join(","));
 check("특성 목록에 등록되지 않은 도구가 없음", traitNames.every((n) => registered.includes(n)), traitNames.filter((n) => !registered.includes(n)).join(","));
 const manifest = getSafetyEngineManifest();
@@ -458,6 +458,7 @@ const SAMPLE_INPUTS: Record<string, unknown> = {
   get_work_permit_schema: { permitType: "hot_work" },
   choose_assessment_method: { industry: "construction", scale: "small" },
   verify_safety_basis: { claims: [{ claim: "사업주는 조치를 해야 한다", evidence: [{ basisType: "law", legalWeight: "mandatory", title: "근거", source: "LAW_MCP", reference: "산안법 제36조" }] }] },
+  assess_safety_evidence: { year: 2026 },
   review_safety_document: { docId: "daily_tbm" },
   generate_safety_document: { docId: "daily_tbm" },
   submit_safety_document: { docId: "daily_tbm" },
