@@ -11,6 +11,14 @@ const FORMS = ['visit','safetyManager','healthManager','hqStaff'] as const;
 const PAGE_SIZE=10;
 const clean=(s:string)=>s.replace(/[\p{Cc}\uFFFE\uFFFF]/gu,' ');
 const lines=(s='')=>s.split(/\r?\n/u).map(clean);
+// 좁은 공사금액 칸은 원 단위를 유지한다. 긴 수는 천 단위 구분점에서만 줄을 바꾼다.
+const amountText=(value='')=>{
+  if(!/^(?:[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)$/u.test(value)) return value;
+  const digits=value.replaceAll(',','');
+  if(digits.length<=10) return digits;
+  const groups=digits.replace(/\B(?=(\d{3})+(?!\d))/gu,',');
+  return groups.replace(/,(?=(?:\d{3},\d{3},)*\d{3},\d{3}$)/gu,',\n');
+};
 const ox=(flag?:boolean)=>flag===undefined?'':flag?'O':'X';
 type Writer = ReturnType<typeof openTableForm>;
 
@@ -19,7 +27,7 @@ export function internalDocument(r:Requirement, profile:Profile, e?:Evidence){
     ['구분','기록 내용'],['업체',profile.header?.['사업장명']??''],['현장',e?.fields?.['현장명']??e?.siteId??''],
     ['기준일',e?.date??''],['건명',e?.title??''],...r.fields.map(label=>[label,e?.fields?.[label]??'']),
     ['상세 기록',e?.detail??''],['관련 자료',e?.refs.join('\n')??''],['작성',profile.header?.['작성자 소속과 성명']??''],
-    ['검토 및 승인','검토자                         (서명)     승인자                         (서명)'],
+    ['검토자','성명                                      (서명)'],['승인자','성명                                      (서명)'],
   ];
   return docBlocksToHwpx([
     {kind:'heading',level:1,text:r.title},
@@ -91,10 +99,10 @@ export function officialForms(number:number,profile:Profile,records:Evidence[],f
       }
       page.forEach((e,j)=>{
         const f=e.fields??{};
-        const period=(hq?f['부서 발령일']:[f['선임일'],f['종료일']].filter(Boolean).join(' ~ '))??'';
+        const period=(hq?f['부서 발령일']:(f['선임일']??'')+(f['선임일']||f['종료일']?' ~ ':'')+(f['종료일']??''))??'';
         const duration=period+(f['근무일수']?'\n('+f['근무일수']+'일)':'');
         const cells=hq?[f['성명'],f['생년월일'],f['직급'],duration,f['자격명'],ox(e.staff?.executive)]
-          :[f['현장명'],f['사업개시번호'],f['공사금액(VAT 포함)'],f['성명'],f['성별'],duration,ox(e.staff?.regular)];
+          :[f['현장명'],f['사업개시번호'],amountText(f['공사금액(VAT 포함)']),f['성명'],f['성별'],duration,ox(e.staff?.regular)];
         [String(start+j+1),...cells].forEach((s,k)=>put(total-10+j,k,s));
       });
       put(total,2,count(()=>true)+' 명');put(total,4,count(e=>!!(hq?e.staff?.qualified:e.staff?.regular))+' 명');

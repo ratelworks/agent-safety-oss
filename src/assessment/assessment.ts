@@ -34,12 +34,16 @@ export function assessSafetyEvidence(input: unknown, trusted?: FileIndex) {
     ...e,verified:evidence[i].verified && inspectEvidence(e,files,year+'-12-31').ready,
   })));
   const byId=new Map(evidence.map(e=>[e.id,e]));
+  // 같은 파일을 활동 원본과 별지 서명본, 또는 여러 별지의 서명본으로 동시에 인정하지 않는다.
+  const attachments=new Set(evidence.flatMap(e=>e.attachments?.map(a=>a.sha256)??[]));
   const forms=prevention.forms.map(form=>{
     const sources=form.evidenceIds.map(id=>byId.get(id));
     const sourceHash=createHash('sha256').update(JSON.stringify({year,profile,number:form.number,sources},(_k,v)=>
       v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)).digest('hex');
     const signed=signedForms?.find(s=>s.number===form.number);
-    const signedId=signed?.sourceHash===sourceHash && files.has(signed.sha256) ? signed.sha256:null;
+    const distinct=signed && signedForms?.every(s=>s===signed || (s.number!==signed.number && s.sha256!==signed.sha256));
+    const signedId=distinct && signed.sourceHash===sourceHash && !attachments.has(signed.sha256)
+      && files.has(signed.sha256) ? signed.sha256:null;
     const missing=form.applicable===false?[]:[
       ...HEADER.filter(k=>!profile.header?.[k]),
       ...(!signedId?[signed?'변경 후 서명본 재확인':'사업주 서명본']:[]),

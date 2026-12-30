@@ -67,6 +67,10 @@ export function inspectEvidence(e:Evidence, files:FileIndex, asOf=e.date){
   if (doc?.fields.length) roles.add('결재본');
   for(const field of plan?.fields ?? []){
     if(field==='자격명' && !e.staff?.qualified) continue;
+    if(field==='종료일' && fields['선임상태']==='선임 중'){
+      if(fields[field]) issues.push('선임 중 여부와 종료일 중 하나만 입력');
+      continue;
+    }
     const s=fields[field];
     if(!s) issues.push(field);
     else if(CHECKS.includes(field) && !['이행','미이행'].includes(s)) issues.push(field+' 이행 여부');

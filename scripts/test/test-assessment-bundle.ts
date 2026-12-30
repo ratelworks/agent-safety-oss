@@ -45,8 +45,22 @@ assert.equal(docs[2].match(/사람\d+/gu)?.length,1);
 assert.equal(new Set(docs.slice(1,3).join('').match(/사람\d+/gu)).size,11);
 assert.throws(()=>makeAssessmentBundle(input,{agency:'prevention',stage:'reviewed'}),/확인할/);
 const form=assessSafetyEvidence(input).prevention.forms[0];
-const signed={...input,signedForms:[{number:1,sha256,sourceHash:form.sourceHash}]};
-assert.equal(assessSafetyEvidence(signed).prevention.forms[0].signedId,sha256);
+const signature=Buffer.from('%PDF-1.4\n별지 첨부 시험 자료\n%%EOF');
+const hash=evidenceFile('대조.pdf',signature).sha256;
+const signed={...input,uploads:[...uploads,{name:'대조.pdf',base64:signature.toString('base64')}],signedForms:[{number:1,sha256:hash,sourceHash:form.sourceHash}]};
+assert.equal(assessSafetyEvidence(signed).prevention.forms[0].signedId,hash);
+for (const invalid of [[{number:1,sha256,sourceHash:form.sourceHash}], [...signed.signedForms,{...signed.signedForms[0],number:2}]]){
+  assert.equal(assessSafetyEvidence({...signed,signedForms:invalid}).prevention.forms[0].signedId,null);
+}
+const {종료일,...previous}=people[0].fields;
+const present={...people[0],fields:{...previous,'공사금액(VAT 포함)':'11234567890','선임상태':'선임 중'}};
+const info={...input,evidence:[present]};
+assert.equal(assessSafetyEvidence(info).checks[0].ready,true);
+assert.equal(assessSafetyEvidence({...input,evidence:[{...present,fields:{...present.fields,종료일}}]}).checks[0].ready,false);
+assert.equal(assessSafetyEvidence({...input,evidence:[{...present,fields:previous}]}).checks[0].ready,false);
+const appointment=parse([...unzip(makeAssessmentBundle(info,{agency:'prevention'}).bytes)].find(([k])=>k.includes('별지2'))![1]);
+assert.ok(appointment.includes('2026-01-01 ~') && !appointment.includes('2026-12-31'));
+assert.ok(appointment.includes('11,234,') && appointment.includes('567,890'));
 assert.equal(assessSafetyEvidence({...signed,profile:{...profile,rank:800}}).prevention.forms[0].signedId,null);
 const expired={...visit,attachments:visit.attachments.map(a=>({...a,expires:'2026-04-01'}))};
 const bad=assessSafetyEvidence({...input,evidence:[expired]});

@@ -139,7 +139,11 @@ export function openTableForm(bytes: Uint8Array, count: number, from: number, un
   }
   function set(k:number,r:number,c:number,...values:string[]) {
     const {box}=cell(k,r,c);
-    box["hp:subList"]=values.map(s=>para([textNode(s)],center,false,annex===4?"1":"2"));
+    // 전담자 명부의 기간·공사금액 칸에는 원 서식의 8pt 글자 모양을 쓴다.
+    const manager=annex===2||annex===3;
+    const font=manager&&r>=8&&r<18&&(c===3||c===6)?"10"
+      :annex===4?(r>=9&&r<19&&c===4?"5":"1"):"2";
+    box["hp:subList"]=values.map(s=>para([textNode(s)],center,false,font));
   }
   function draw(k:number,r:number,c:number,png:Buffer,label:string) {
     const {box,width,height}=cell(k,r,c);
